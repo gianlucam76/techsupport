@@ -1,0 +1,16 @@
+# Prometheus Monitor Service (Metrics)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    control-plane: techsupport
+  name: techsupport-metrics-monitor
+  namespace: system
+spec:
+  endpoints:
+    - path: /metrics
+      port: http # Ensure this is the name of the port that exposes HTTP metrics
+      scheme: http
+  selector:
+    matchLabels:
+      control-plane: techsupport
