@@ -27,10 +27,6 @@ import (
 )
 
 var _ = Describe("Deployment Ready", func() {
-	const (
-		namePrefix = "health-"
-	)
-
 	It("Verify techsupport deployment is ready", Label("FV"), func() {
 		namespace := "projectsveltos"
 		name := "techsupport-controller"
