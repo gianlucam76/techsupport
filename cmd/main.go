@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/kubernetes"
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
 
 	"github.com/spf13/pflag"
@@ -40,6 +41,8 @@ import (
 
 	libsveltosv1beta1 "github.com/projectsveltos/libsveltos/api/v1beta1"
 	logsettings "github.com/projectsveltos/libsveltos/lib/logsettings"
+	"github.com/projectsveltos/techsupport/internal/collector"
+	"github.com/projectsveltos/techsupport/internal/controller"
 )
 
 var (
@@ -52,7 +55,10 @@ var (
 	probeAddr            string
 	secureMetrics        bool
 	enableHTTP2          bool
+	workers              int
 )
+
+//+kubebuilder:rbac:groups=lib.projectsveltos.io,resources=debuggingconfigurations,verbs=get;list;watch
 
 func main() {
 	scheme, err := initScheme()
@@ -120,6 +126,23 @@ func main() {
 
 	setupChecks(mgr)
 
+	clientSet, err := kubernetes.NewForConfig(mgr.GetConfig())
+	if err != nil {
+		setupLog.Error(err, "unable to create clientSet")
+		os.Exit(1)
+	}
+
+	collector.InitializeClient(ctx, ctrl.Log.WithName("collector"), mgr.GetConfig(),
+		mgr.GetClient(), clientSet, workers)
+
+	if err = (&controller.TechsupportReconciler{
+		Client:               mgr.GetClient(),
+		Scheme:               mgr.GetScheme(),
+		ConcurrentReconciles: concurrentReconciles,
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "Techsupport")
+		os.Exit(1)
+	}
 	// +kubebuilder:scaffold:builder
 
 	setupLog.Info("starting manager")
@@ -140,6 +163,10 @@ func initFlags(fs *pflag.FlagSet) {
 
 	flag.BoolVar(&enableHTTP2, "enable-http2", false,
 		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
+
+	const defaultWorkers = 1
+	fs.IntVar(&workers, "worker-number", defaultWorkers,
+		"Number of worker. Workers are used to deploy features in CAPI clusters")
 
 	const defaultReconcilers = 10
 	fs.IntVar(&concurrentReconciles, "concurrent-reconciles", defaultReconcilers,

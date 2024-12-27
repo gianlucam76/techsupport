@@ -14,6 +14,8 @@ RUN go mod download
 
 # Copy the go source
 COPY cmd/main.go cmd/main.go
+COPY internal/controller internal/controller
+COPY internal/collector internal/collector
 
 # Build
 RUN CGO_ENABLED=0 GOOS=$BUILDOS GOARCH=$TARGETARCH go build -a -o manager cmd/main.go

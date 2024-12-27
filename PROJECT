@@ -6,5 +6,11 @@ domain: projectsveltos.io
 layout:
 - go.kubebuilder.io/v4
 projectName: techsupport
-repo: github.com/gianlucam76/techsupport
+repo: github.com/projectsveltos/techsupport
+resources:
+- controller: true
+  domain: projectsveltos.io
+  group: lib
+  kind: Techsupport
+  version: v1beta1
 version: "3"
