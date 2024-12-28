@@ -106,7 +106,7 @@ func (c *Collector) dumpResources(ctx context.Context, resource *libsveltosv1bet
 
 	logger.Info(fmt.Sprintf("collected %d resources", len(list.Items)))
 	for i := range list.Items {
-		err = c.dumpObject(&list.Items[i], tempDir, logger)
+		err = c.dumpObject(&list.Items[i], tempDir, list.Items[i].GetName(), logger)
 		if err != nil {
 			return err
 		}
@@ -117,7 +117,9 @@ func (c *Collector) dumpResources(ctx context.Context, resource *libsveltosv1bet
 
 // dumpObject is a helper function to generically dump resource definition
 // given the resource reference and file path for dumping location.
-func (c *Collector) dumpObject(resource client.Object, tempDir string, logger logr.Logger) error {
+func (c *Collector) dumpObject(resource client.Object, tempDir, filename string,
+	logger logr.Logger) error {
+
 	// Do not store resource version
 	resource.SetResourceVersion("")
 	err := c.addTypeInformationToObject(resource)
@@ -145,9 +147,8 @@ func (c *Collector) dumpObject(resource client.Object, tempDir string, logger lo
 
 	kind := resource.GetObjectKind().GroupVersionKind().Kind
 	namespace := metaObj.GetNamespace()
-	name := metaObj.GetName()
 
-	resourceFilePath := path.Join(tempDir, "resources", namespace, kind, name+".yaml")
+	resourceFilePath := path.Join(tempDir, namespace, kind, filename+".yaml")
 	err = os.MkdirAll(filepath.Dir(resourceFilePath), permission0755)
 	if err != nil {
 		return err

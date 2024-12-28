@@ -20,6 +20,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"time"
 
@@ -190,6 +191,10 @@ func (c *Collector) collectTechsupportFromMmgtCluster(ctx context.Context, techs
 	if err != nil {
 		return err
 	}
+	err = c.collectEventsFromMgmtCluster(ctx, techsupport, managementClusterDir, logger)
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
@@ -197,9 +202,15 @@ func (c *Collector) collectTechsupportFromMmgtCluster(ctx context.Context, techs
 func (c *Collector) collectResourcesFromMgmtCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
 	managementClusterDir string, logger logr.Logger) error {
 
+	resourceDir := path.Join(managementClusterDir, "resources")
+	err := os.Mkdir(resourceDir, permission0755)
+	if err != nil {
+		return err
+	}
+
 	for i := range techsupport.Spec.FromManagement.Resources {
 		resources := &techsupport.Spec.FromManagement.Resources[i]
-		err := c.dumpResources(ctx, resources, c.Config, managementClusterDir, logger)
+		err := c.dumpResources(ctx, resources, c.Config, resourceDir, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect resources %v: %v", *resources, err))
 			return err
@@ -212,11 +223,39 @@ func (c *Collector) collectResourcesFromMgmtCluster(ctx context.Context, techsup
 func (c *Collector) collectLogsFromMgmtCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
 	managementClusterDir string, logger logr.Logger) error {
 
+	logDir := path.Join(managementClusterDir, "logs")
+	err := os.Mkdir(logDir, permission0755)
+	if err != nil {
+		return err
+	}
+
 	for i := range techsupport.Spec.FromManagement.Logs {
 		log := &techsupport.Spec.FromManagement.Logs[i]
-		err := c.collectLogs(ctx, log, c.Client, c.clientset, managementClusterDir, logger)
+		err := c.collectLogs(ctx, log, c.Client, c.clientset, logDir, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect logs %v: %v", *log, err))
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (c *Collector) collectEventsFromMgmtCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
+	managementClusterDir string, logger logr.Logger) error {
+
+	eventDir := filepath.Join(managementClusterDir, "events")
+	err := os.Mkdir(eventDir, permission0755)
+	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("error creating events directory: %v", err))
+		return err
+	}
+
+	for i := range techsupport.Spec.FromManagement.Events {
+		e := &techsupport.Spec.FromManagement.Events[i]
+		err := c.collectEvents(ctx, e, c.Config, eventDir, logger)
+		if err != nil {
+			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect event %v: %v", *e, err))
 			return err
 		}
 	}
@@ -291,6 +330,10 @@ func (c *Collector) collectTechsupportFromManagedCluster(ctx context.Context, te
 	if err != nil {
 		return err
 	}
+	err = c.collectEventsFromManagedCluster(ctx, techsupport, remoteConfig, managedClusterDir, logger)
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
@@ -298,9 +341,15 @@ func (c *Collector) collectTechsupportFromManagedCluster(ctx context.Context, te
 func (c *Collector) collectResourcesFromManagedCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
 	remoteConfig *rest.Config, managedClusterDir string, logger logr.Logger) error {
 
+	resourceDir := path.Join(managedClusterDir, "resources")
+	err := os.Mkdir(resourceDir, permission0755)
+	if err != nil {
+		return err
+	}
+
 	for i := range techsupport.Spec.FromManaged.Resources {
 		resources := &techsupport.Spec.FromManaged.Resources[i]
-		err := c.dumpResources(ctx, resources, remoteConfig, managedClusterDir, logger)
+		err := c.dumpResources(ctx, resources, remoteConfig, resourceDir, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect resources %v: %v", *resources, err))
 			return err
@@ -313,11 +362,39 @@ func (c *Collector) collectResourcesFromManagedCluster(ctx context.Context, tech
 func (c *Collector) collectLogsFromManagedCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
 	remoteClient client.Client, remoteClientset *kubernetes.Clientset, managedClusterDir string, logger logr.Logger) error {
 
+	logDir := path.Join(managedClusterDir, "logs")
+	err := os.Mkdir(logDir, permission0755)
+	if err != nil {
+		return err
+	}
+
 	for i := range techsupport.Spec.FromManagement.Logs {
 		log := &techsupport.Spec.FromManagement.Logs[i]
-		err := c.collectLogs(ctx, log, remoteClient, remoteClientset, managedClusterDir, logger)
+		err := c.collectLogs(ctx, log, remoteClient, remoteClientset, logDir, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect logs %v: %v", *log, err))
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (c *Collector) collectEventsFromManagedCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
+	remoteConfig *rest.Config, managedClusterDir string, logger logr.Logger) error {
+
+	eventDir := filepath.Join(managedClusterDir, "events")
+	err := os.Mkdir(eventDir, permission0755)
+	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("error creating events directory: %v", err))
+		return err
+	}
+
+	for i := range techsupport.Spec.FromManagement.Events {
+		e := &techsupport.Spec.FromManagement.Events[i]
+		err := c.collectEvents(ctx, e, remoteConfig, eventDir, logger)
+		if err != nil {
+			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect event %v: %v", *e, err))
 			return err
 		}
 	}

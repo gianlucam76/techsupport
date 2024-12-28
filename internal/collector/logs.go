@@ -34,7 +34,7 @@ import (
 )
 
 func (c *Collector) collectLogs(ctx context.Context, log *libsveltosv1beta1.Log, clusterClient client.Client,
-	clusterClientset *kubernetes.Clientset, tmpDir string, logger logr.Logger) error {
+	clusterClientset *kubernetes.Clientset, logDir string, logger logr.Logger) error {
 
 	options := client.ListOptions{}
 
@@ -70,7 +70,7 @@ func (c *Collector) collectLogs(ctx context.Context, log *libsveltosv1beta1.Log,
 
 	logger.Info(fmt.Sprintf("found %d pods", len(pods.Items)))
 	for i := range pods.Items {
-		if err := c.dumpPodLogs(ctx, clusterClientset, tmpDir, log.SinceSeconds, &pods.Items[i]); err != nil {
+		if err := c.dumpPodLogs(ctx, clusterClientset, logDir, log.SinceSeconds, &pods.Items[i]); err != nil {
 			return err
 		}
 	}
@@ -80,18 +80,18 @@ func (c *Collector) collectLogs(ctx context.Context, log *libsveltosv1beta1.Log,
 
 // dumpPodLogs collects logs for all containers in a pod and store them.
 // If pod has restarted, it will try to collect log from previous run as well.
-func (c *Collector) dumpPodLogs(ctx context.Context, clusterClientset *kubernetes.Clientset, tmpDir string,
+func (c *Collector) dumpPodLogs(ctx context.Context, clusterClientset *kubernetes.Clientset, logDir string,
 	since *int64, pod *corev1.Pod) error {
 
 	for i := range pod.Spec.Containers {
 		container := &pod.Spec.Containers[i]
-		resourceFilePath := path.Join(tmpDir, "logs", pod.Namespace, pod.Name+"-"+container.Name)
-		err := os.MkdirAll(filepath.Dir(resourceFilePath), permission0755)
+		logFilePath := path.Join(logDir, pod.Namespace, pod.Name+"-"+container.Name)
+		err := os.MkdirAll(filepath.Dir(logFilePath), permission0755)
 		if err != nil {
 			return err
 		}
 
-		err = c.collectPodLogs(ctx, clusterClientset, pod.Namespace, pod.Name, container.Name, resourceFilePath, since, false)
+		err = c.collectPodLogs(ctx, clusterClientset, pod.Namespace, pod.Name, container.Name, logFilePath, since, false)
 		if err != nil {
 			return err
 		}
@@ -102,7 +102,7 @@ func (c *Collector) dumpPodLogs(ctx context.Context, clusterClientset *kubernete
 			if containerStatus.Name == container.Name &&
 				containerStatus.RestartCount > 0 {
 
-				resourceFilePath := path.Join(tmpDir, "logs", pod.Namespace,
+				resourceFilePath := path.Join(logFilePath, pod.Namespace,
 					pod.Name+"-"+container.Name+".previous")
 
 				err := os.MkdirAll(filepath.Dir(resourceFilePath), permission0755)

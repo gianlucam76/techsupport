@@ -53,8 +53,8 @@ github.com/fxamacker/cbor/v2 v2.7.0 h1:iM5WgngdRBanHcxugY4JySA0nk1wZorNOpTgCMedv
 github.com/fxamacker/cbor/v2 v2.7.0/go.mod h1:pxXPTn3joSm21Gbwsv0w9OSA2y1HFR9qXEeXQVeNoDQ=
 github.com/gdexlab/go-render v1.0.1 h1:rxqB3vo5s4n1kF0ySmoNeSPRYkEsyHgln4jFIQY7v0U=
 github.com/gdexlab/go-render v1.0.1/go.mod h1:wRi5nW2qfjiGj4mPukH4UV0IknS1cHD4VgFTmJX5JzM=
-github.com/gianlucam76/libsveltos v0.0.0-20241226142418-eb7a46ec863b h1:Cn6onDQTqXEf2I1CJLMZSesDJlZcGGMy5zQUxqw6GcU=
-github.com/gianlucam76/libsveltos v0.0.0-20241226142418-eb7a46ec863b/go.mod h1:2ItXzvmRlq+7Fm4Um8xhriRYJZisYOCLmUhHz0fbF6Y=
+github.com/gianlucam76/libsveltos v0.0.0-20241228124910-aec2031b0059 h1:Z+b6tRvEE/LnlOF0EQbhZ6VBgKOD6TBnsdvVrRF8GE8=
+github.com/gianlucam76/libsveltos v0.0.0-20241228124910-aec2031b0059/go.mod h1:2ItXzvmRlq+7Fm4Um8xhriRYJZisYOCLmUhHz0fbF6Y=
 github.com/go-logr/logr v1.4.2 h1:6pFjapn8bFcIbiKo3XT4j/BhANplGihG6tvd+8rYgrY=
 github.com/go-logr/logr v1.4.2/go.mod h1:9T104GzyrTigFIr8wt5mBrctHMim0Nb2HLGrmQ40KvY=
 github.com/go-logr/stdr v1.2.2 h1:hSWxHoqTgW2S2qGc0LTAI563KZ5YKYRhT3MFKZMbjag=
