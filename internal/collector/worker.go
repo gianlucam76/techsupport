@@ -24,10 +24,16 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rest"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	libsveltosv1beta1 "github.com/projectsveltos/libsveltos/api/v1beta1"
+	"github.com/projectsveltos/libsveltos/lib/clusterproxy"
 	logs "github.com/projectsveltos/libsveltos/lib/logsettings"
 )
 
@@ -122,6 +128,8 @@ func (c *Collector) storeResult(techsupportName string, err error, logger logr.L
 func (c *Collector) collectTechsupport(ctx context.Context, techsupportName string,
 	logger logr.Logger) error {
 
+	logger = logger.WithValues("techsupport", techsupportName)
+
 	techsupport := &libsveltosv1beta1.Techsupport{}
 	err := c.Get(ctx, types.NamespacedName{Name: techsupportName}, techsupport)
 	if err != nil {
@@ -132,15 +140,31 @@ func (c *Collector) collectTechsupport(ctx context.Context, techsupportName stri
 		return err
 	}
 
+	if !techsupport.DeletionTimestamp.IsZero() {
+		logger.V(logs.LogInfo).Info("techsupport instance is deleted")
+		return nil
+	}
+
 	// Create a temporary directory under /tmp
-	tempDir, err := os.MkdirTemp("/tmp", techsupportName)
+	techsupportDir := filepath.Join("tmp", techsupportName)
+	err = os.Mkdir(techsupportDir, permission0755)
 	if err != nil {
-		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to create temporary dir: %v", err))
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to create techsupport dir: %v", err))
 		return err
 	}
-	defer os.RemoveAll(tempDir) // Clean up after the program exits
+	defer os.RemoveAll(techsupportDir)
 
-	err = c.collectTechsupportFromMmgtCluster(ctx, techsupport, tempDir, logger)
+	err = c.collectTechsupportFromMmgtCluster(ctx, techsupport, techsupportDir, logger)
+	if err != nil {
+		return err
+	}
+
+	err = c.collectTechsupportFromManagedClusters(ctx, techsupport, techsupportDir, logger)
+	if err != nil {
+		return err
+	}
+
+	err = c.sendNotifications(ctx, techsupport, techsupportDir, logger)
 	if err != nil {
 		return err
 	}
@@ -149,9 +173,9 @@ func (c *Collector) collectTechsupport(ctx context.Context, techsupportName stri
 }
 
 func (c *Collector) collectTechsupportFromMmgtCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
-	tmpDir string, logger logr.Logger) error {
+	techsupportDir string, logger logr.Logger) error {
 
-	managementClusterDir := filepath.Join(tmpDir, "management-cluster")
+	managementClusterDir := filepath.Join(techsupportDir, "management-cluster")
 	err := os.Mkdir(managementClusterDir, permission0755)
 	if err != nil {
 		logger.V(logs.LogInfo).Info(fmt.Sprintf("error creating management-cluster directory: %v", err))
@@ -167,20 +191,15 @@ func (c *Collector) collectTechsupportFromMmgtCluster(ctx context.Context, techs
 		return err
 	}
 
-	err = c.sendNotifications(ctx, techsupport, managementClusterDir, logger)
-	if err != nil {
-		return err
-	}
-
 	return nil
 }
 
 func (c *Collector) collectResourcesFromMgmtCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
-	dir string, logger logr.Logger) error {
+	managementClusterDir string, logger logr.Logger) error {
 
 	for i := range techsupport.Spec.FromManagement.Resources {
 		resources := &techsupport.Spec.FromManagement.Resources[i]
-		err := c.dumpResources(ctx, resources, dir, logger)
+		err := c.dumpResources(ctx, resources, c.Config, managementClusterDir, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect resources %v: %v", *resources, err))
 			return err
@@ -191,11 +210,11 @@ func (c *Collector) collectResourcesFromMgmtCluster(ctx context.Context, techsup
 }
 
 func (c *Collector) collectLogsFromMgmtCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
-	dir string, logger logr.Logger) error {
+	managementClusterDir string, logger logr.Logger) error {
 
 	for i := range techsupport.Spec.FromManagement.Logs {
 		log := &techsupport.Spec.FromManagement.Logs[i]
-		err := c.collectLogs(ctx, log, dir, logger)
+		err := c.collectLogs(ctx, log, c.Client, c.clientset, managementClusterDir, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect logs %v: %v", *log, err))
 			return err
@@ -203,4 +222,122 @@ func (c *Collector) collectLogsFromMgmtCluster(ctx context.Context, techsupport 
 	}
 
 	return nil
+}
+
+func (c *Collector) collectTechsupportFromManagedClusters(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
+	techsupportDir string, logger logr.Logger) error {
+
+	managedClustersDir := filepath.Join(techsupportDir, "managed-clusters")
+	err := os.Mkdir(managedClustersDir, permission0755)
+	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("error creating management-cluster directory: %v", err))
+		return err
+	}
+
+	matchingClusters, err := c.getMatchingClusters(ctx, &techsupport.Spec.FromManaged.ClusterSelector.LabelSelector,
+		techsupport.Spec.FromManaged.ClusterRefs, logger)
+	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to get matching managed clusters: %v", err))
+		return err
+	}
+
+	for i := range matchingClusters {
+		cluster := &matchingClusters[i]
+		err = c.collectTechsupportFromManagedCluster(ctx, techsupport, cluster, managedClustersDir, logger)
+		if err != nil {
+			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to get collect techsupport from managed clusters: %v", err))
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (c *Collector) collectTechsupportFromManagedCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
+	cluster *corev1.ObjectReference, managedClustersDir string, logger logr.Logger) error {
+
+	managedClusterDir := filepath.Join(managedClustersDir, cluster.Kind, cluster.Namespace, cluster.Name)
+	err := os.MkdirAll(managedClusterDir, permission0755)
+	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("error creating management-cluster directory: %v", err))
+		return err
+	}
+
+	remoteConfig, err := clusterproxy.GetKubernetesRestConfig(ctx, c.Client, cluster.Namespace, cluster.Name, "", "",
+		clusterproxy.GetClusterType(cluster), logger)
+	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to get cluster rest.Config: %v", err))
+		return err
+	}
+
+	remoteClient, err := clusterproxy.GetKubernetesClient(ctx, c.Client, cluster.Namespace, cluster.Name,
+		"", "", clusterproxy.GetClusterType(cluster), logger)
+	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to get cluster client: %v", err))
+		return err
+	}
+
+	remoteClientset, err := kubernetes.NewForConfig(remoteConfig)
+	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to get cluster clientset: %v", err))
+		return err
+	}
+
+	err = c.collectResourcesFromManagedCluster(ctx, techsupport, remoteConfig, managedClusterDir, logger)
+	if err != nil {
+		return err
+	}
+	err = c.collectLogsFromManagedCluster(ctx, techsupport, remoteClient, remoteClientset, managedClusterDir, logger)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (c *Collector) collectResourcesFromManagedCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
+	remoteConfig *rest.Config, managedClusterDir string, logger logr.Logger) error {
+
+	for i := range techsupport.Spec.FromManaged.Resources {
+		resources := &techsupport.Spec.FromManaged.Resources[i]
+		err := c.dumpResources(ctx, resources, remoteConfig, managedClusterDir, logger)
+		if err != nil {
+			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect resources %v: %v", *resources, err))
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (c *Collector) collectLogsFromManagedCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
+	remoteClient client.Client, remoteClientset *kubernetes.Clientset, managedClusterDir string, logger logr.Logger) error {
+
+	for i := range techsupport.Spec.FromManagement.Logs {
+		log := &techsupport.Spec.FromManagement.Logs[i]
+		err := c.collectLogs(ctx, log, remoteClient, remoteClientset, managedClusterDir, logger)
+		if err != nil {
+			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect logs %v: %v", *log, err))
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (c *Collector) getMatchingClusters(ctx context.Context, clusterSelector *metav1.LabelSelector,
+	clusterRefs []corev1.ObjectReference, logger logr.Logger) ([]corev1.ObjectReference, error) {
+
+	var matchingCluster []corev1.ObjectReference
+	if clusterSelector != nil {
+		var err error
+		matchingCluster, err = clusterproxy.GetMatchingClusters(ctx, c, clusterSelector, "", logger)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	matchingCluster = append(matchingCluster, clusterRefs...)
+
+	return matchingCluster, nil
 }

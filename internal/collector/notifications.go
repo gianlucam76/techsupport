@@ -45,6 +45,7 @@ type slackInfo struct {
 func (c *Collector) sendNotifications(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
 	folder string, logger logr.Logger) error {
 
+	logger.V(logs.LogInfo).Info(fmt.Sprintf("compress folder %s", folder))
 	compressedFile, err := c.tarDir(folder, logger)
 	if err != nil {
 		return err
@@ -72,6 +73,7 @@ func (c *Collector) tarDir(folder string, logger logr.Logger) (*os.File, error) 
 
 	base := filepath.Base(folder)
 	output := filepath.Join(folder, base+tarExtension)
+	logger.V(logs.LogDebug).Info(fmt.Sprintf("compressed file: %s", output))
 
 	err := os.MkdirAll(filepath.Dir(output), permission0755)
 	if err != nil {
@@ -91,6 +93,7 @@ func (c *Collector) tarDir(folder string, logger logr.Logger) (*os.File, error) 
 }
 
 // compress takes a source and walks 'source' writing each file to buf.
+
 func (c *Collector) compress(src string, buf io.Writer) error {
 	// ensure the src actually exists before trying to tar it
 	if _, err := os.Stat(src); err != nil {
@@ -109,9 +112,14 @@ func (c *Collector) compress(src string, buf io.Writer) error {
 			return inErr
 		}
 
-		// must provide real name
-		// (see https://golang.org/src/archive/tar/common.go?#L626)
-		header.Name = filepath.ToSlash(file)
+		// Get the relative path within the source directory (excluding /tmp/techsupport)
+		relPath, relErr := filepath.Rel(src, file)
+		if relErr != nil {
+			return relErr
+		}
+
+		// Set the header name to the relative path
+		header.Name = filepath.ToSlash(relPath)
 
 		// write header
 		if inErr := tw.WriteHeader(header); inErr != nil {
@@ -210,19 +218,13 @@ func (c *Collector) sendSlackNotification(ctx context.Context, techsupportName s
 		InitialComment: message,
 		Channel:        info.channelID,
 		File:           compressedFile.Name(),
-		Filename:       "sveltos-" + techsupportName,
+		Filename:       "sveltos-" + techsupportName + tarExtension,
 		FileSize:       int(fileStat.Size()),
 	}
 
 	_, err = api.UploadFileV2Context(ctx, params)
 	if err != nil {
 		l.V(logs.LogInfo).Info(fmt.Sprintf("failed to send attachment. Error: %v", err))
-		return err
-	}
-
-	_, _, err = api.PostMessage(info.channelID, slack.MsgOptionText(message, false))
-	if err != nil {
-		l.V(logs.LogInfo).Info(fmt.Sprintf("failed to send message. Error: %v", err))
 		return err
 	}
 
