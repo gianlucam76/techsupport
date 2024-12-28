@@ -23,14 +23,15 @@ import (
 	"os"
 	"time"
 
+	"github.com/spf13/pflag"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes"
-	_ "k8s.io/client-go/plugin/pkg/client/auth"
-
-	"github.com/spf13/pflag"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
+	_ "k8s.io/client-go/plugin/pkg/client/auth"
 	cliflag "k8s.io/component-base/cli/flag"
 	"k8s.io/klog/v2"
+	clusterv1 "sigs.k8s.io/cluster-api/api/v1beta1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
@@ -39,6 +40,7 @@ import (
 
 	// +kubebuilder:scaffold:imports
 
+	configv1beta1 "github.com/projectsveltos/addon-controller/api/v1beta1"
 	libsveltosv1beta1 "github.com/projectsveltos/libsveltos/api/v1beta1"
 	logsettings "github.com/projectsveltos/libsveltos/lib/logsettings"
 	"github.com/projectsveltos/techsupport/internal/collector"
@@ -133,7 +135,7 @@ func main() {
 	}
 
 	collector.InitializeClient(ctx, ctrl.Log.WithName("collector"), mgr.GetConfig(),
-		mgr.GetClient(), clientSet, workers)
+		mgr.GetClient(), clientSet, scheme, workers)
 
 	if err = (&controller.TechsupportReconciler{
 		Client:               mgr.GetClient(),
@@ -205,6 +207,15 @@ func initScheme() (*runtime.Scheme, error) {
 		return nil, err
 	}
 	if err := libsveltosv1beta1.AddToScheme(s); err != nil {
+		return nil, err
+	}
+	if err := clusterv1.AddToScheme(s); err != nil {
+		return nil, err
+	}
+	if err := configv1beta1.AddToScheme(s); err != nil {
+		return nil, err
+	}
+	if err := apiextensionsv1.AddToScheme(s); err != nil {
 		return nil, err
 	}
 

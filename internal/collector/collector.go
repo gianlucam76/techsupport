@@ -63,14 +63,14 @@ type Collector struct {
 
 // InitializeClient initializes a client implementing the CollectorInterface
 func InitializeClient(ctx context.Context, l logr.Logger, config *rest.Config, c client.Client,
-	cs *kubernetes.Clientset, numOfWorker int) {
+	cs *kubernetes.Clientset, scheme *runtime.Scheme, numOfWorker int) {
 
 	if collectorInstance == nil {
 		getClientLock.Lock()
 		defer getClientLock.Unlock()
 		if collectorInstance == nil {
 			l.V(logs.LogInfo).Info(fmt.Sprintf("Creating instance now. Number of workers: %d", numOfWorker))
-			collectorInstance = &Collector{log: l, Client: c, Config: config, clientset: cs}
+			collectorInstance = &Collector{log: l, Client: c, Config: config, clientset: cs, scheme: scheme}
 			collectorInstance.startWorkloadWorkers(ctx, numOfWorker, l)
 		}
 	}

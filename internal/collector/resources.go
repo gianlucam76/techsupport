@@ -31,6 +31,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/dynamic"
+	"k8s.io/client-go/rest"
 	"k8s.io/client-go/restmapper"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -38,7 +39,7 @@ import (
 )
 
 func (c *Collector) dumpResources(ctx context.Context, resource *libsveltosv1beta1.ResourceSelector,
-	tempDir string, logger logr.Logger) error {
+	config *rest.Config, tempDir string, logger logr.Logger) error {
 
 	logger = logger.WithValues("gvk", fmt.Sprintf("%s:%s:%s", resource.Group, resource.Version, resource.Kind))
 	logger.Info("collecting resources")
@@ -49,14 +50,14 @@ func (c *Collector) dumpResources(ctx context.Context, resource *libsveltosv1bet
 		Kind:    resource.Kind,
 	}
 
-	dc := discovery.NewDiscoveryClientForConfigOrDie(c.Config)
+	dc := discovery.NewDiscoveryClientForConfigOrDie(config)
 	groupResources, err := restmapper.GetAPIGroupResources(dc)
 	if err != nil {
 		return err
 	}
 	mapper := restmapper.NewDiscoveryRESTMapper(groupResources)
 
-	d := dynamic.NewForConfigOrDie(c.Config)
+	d := dynamic.NewForConfigOrDie(config)
 
 	mapping, err := mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
 	if err != nil {
