@@ -39,7 +39,7 @@ import (
 )
 
 func (c *Collector) dumpResources(ctx context.Context, resource *libsveltosv1beta1.ResourceSelector,
-	config *rest.Config, tempDir string, logger logr.Logger) error {
+	config *rest.Config, tempDir string, errorFile *os.File, logger logr.Logger) error {
 
 	logger = logger.WithValues("gvk", fmt.Sprintf("%s:%s:%s", resource.Group, resource.Version, resource.Kind))
 	logger.Info("collecting resources")
@@ -101,7 +101,10 @@ func (c *Collector) dumpResources(ctx context.Context, resource *libsveltosv1bet
 
 	list, err := d.Resource(resourceId).List(ctx, options)
 	if err != nil {
-		return err
+		msg := fmt.Sprintf("failed listing resources group: %s version: %s kind: %s",
+			resource.Group, resource.Version, resource.Kind)
+		c.writeError(errorFile, msg, err, logger)
+		return nil
 	}
 
 	logger.Info(fmt.Sprintf("collected %d resources", len(list.Items)))
