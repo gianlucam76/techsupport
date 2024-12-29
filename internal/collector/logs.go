@@ -34,7 +34,7 @@ import (
 )
 
 func (c *Collector) collectLogs(ctx context.Context, log *libsveltosv1beta1.Log, clusterClient client.Client,
-	clusterClientset *kubernetes.Clientset, logDir string, logger logr.Logger) error {
+	clusterClientset *kubernetes.Clientset, logDir string, errorFile *os.File, logger logr.Logger) error {
 
 	options := client.ListOptions{}
 
@@ -65,12 +65,14 @@ func (c *Collector) collectLogs(ctx context.Context, log *libsveltosv1beta1.Log,
 
 	pods := &corev1.PodList{}
 	if err := clusterClient.List(ctx, pods, &options); err != nil {
-		return err
+		c.writeError(errorFile, "failed listing pods", err, logger)
+		return nil
 	}
 
 	logger.Info(fmt.Sprintf("found %d pods", len(pods.Items)))
 	for i := range pods.Items {
-		if err := c.dumpPodLogs(ctx, clusterClientset, logDir, log.SinceSeconds, &pods.Items[i]); err != nil {
+		if err := c.dumpPodLogs(ctx, clusterClientset, logDir, errorFile, log.SinceSeconds,
+			&pods.Items[i], logger); err != nil {
 			return err
 		}
 	}
@@ -81,7 +83,7 @@ func (c *Collector) collectLogs(ctx context.Context, log *libsveltosv1beta1.Log,
 // dumpPodLogs collects logs for all containers in a pod and store them.
 // If pod has restarted, it will try to collect log from previous run as well.
 func (c *Collector) dumpPodLogs(ctx context.Context, clusterClientset *kubernetes.Clientset, logDir string,
-	since *int64, pod *corev1.Pod) error {
+	errorFile *os.File, since *int64, pod *corev1.Pod, logger logr.Logger) error {
 
 	for i := range pod.Spec.Containers {
 		container := &pod.Spec.Containers[i]
@@ -93,7 +95,10 @@ func (c *Collector) dumpPodLogs(ctx context.Context, clusterClientset *kubernete
 
 		err = c.collectPodLogs(ctx, clusterClientset, pod.Namespace, pod.Name, container.Name, logFilePath, since, false)
 		if err != nil {
-			return err
+			msg := fmt.Sprintf("failed collecting pod %s/%s (container %s) logs",
+				pod.Namespace, pod.Name, container.Name)
+			c.writeError(errorFile, msg, err, logger)
+			return nil
 		}
 
 		// If container restarted, collect previous logs as well
@@ -113,7 +118,10 @@ func (c *Collector) dumpPodLogs(ctx context.Context, clusterClientset *kubernete
 				err = c.collectPodLogs(ctx, clusterClientset, pod.Namespace, pod.Name, container.Name,
 					resourceFilePath, since, true)
 				if err != nil {
-					return err
+					msg := fmt.Sprintf("failed collecting pod %s/%s (container %s) logs",
+						pod.Namespace, pod.Name, container.Name)
+					c.writeError(errorFile, msg, err, logger)
+					return nil
 				}
 			}
 		}

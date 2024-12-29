@@ -117,7 +117,8 @@ func (r *TechsupportReconciler) reconcileTechsupportNormal(ctx context.Context,
 	techsupport.Status.Hash = currentHash
 
 	logger.V(logs.LogInfo).Info("reconcile techsupport succeeded")
-	return reconcile.Result{}
+	// Requeue so to check result
+	return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
 }
 
 // SetupWithManager sets up the controller with the Manager.

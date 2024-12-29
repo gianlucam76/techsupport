@@ -19,6 +19,7 @@ package collector
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
@@ -35,7 +36,7 @@ import (
 )
 
 func (c *Collector) collectEvents(ctx context.Context, e *libsveltosv1beta1.Event, clusterConfig *rest.Config,
-	eventDir string, logger logr.Logger) error {
+	eventDir string, errorFile *os.File, logger logr.Logger) error {
 
 	gvk := schema.GroupVersionKind{
 		Group:   "",
@@ -84,7 +85,8 @@ func (c *Collector) collectEvents(ctx context.Context, e *libsveltosv1beta1.Even
 
 	list, err := d.Resource(resourceId).List(ctx, options)
 	if err != nil {
-		return err
+		c.writeError(errorFile, "failed listing events", err, logger)
+		return nil
 	}
 
 	logger.Info(fmt.Sprintf("found %d events", len(list.Items)))
@@ -93,6 +95,9 @@ func (c *Collector) collectEvents(ctx context.Context, e *libsveltosv1beta1.Even
 		var e corev1.Event
 		err = runtime.DefaultUnstructuredConverter.
 			FromUnstructured(list.Items[i].UnstructuredContent(), &e)
+		if err != nil {
+			return err
+		}
 
 		err = c.dumpObject(&e, eventDir, getFilename(&e), logger)
 		if err != nil {
