@@ -173,6 +173,15 @@ func (c *Collector) collectTechsupport(ctx context.Context, techsupportName stri
 	}
 
 	errorFile.Close()
+
+	// check errorFile size. Treat this removal as best effort. Ignore errors.
+	fileInfo, err := os.Stat(errorFilePath)
+	if err == nil {
+		if fileInfo.Size() == 0 {
+			_ = os.Remove(errorFilePath)
+		}
+	}
+
 	err = c.sendNotifications(ctx, techsupport, techsupportDir, logger)
 	if err != nil {
 		return err

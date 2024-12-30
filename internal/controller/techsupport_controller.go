@@ -33,7 +33,6 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
@@ -74,10 +73,15 @@ func (r *TechsupportReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 	logger = logger.WithValues("techsupport", techsupport.Name)
 
+	helper, err := patch.NewHelper(techsupport, r.Client)
+	if err != nil {
+		return reconcile.Result{}, errors.Wrap(err, "failed to init patch helper")
+	}
+
 	// Always close the scope when exiting this function so we can persist any ClusterProfile
 	// changes.
 	defer func() {
-		if err := r.patchObject(ctx, techsupport); err != nil {
+		if err := helper.Patch(ctx, techsupport); err != nil {
 			reterr = err
 		}
 	}()
@@ -104,21 +108,46 @@ func (r *TechsupportReconciler) reconcileTechsupportNormal(ctx context.Context,
 
 	isConfigSame := reflect.DeepEqual(hash, currentHash)
 	if isConfigSame {
-		return r.processResult(ctx, techsupport, logger)
+		logger.V(logs.LogDebug).Info("configuration has not changed")
+		r.processResult(techsupport, logger)
+	} else {
+		logger.V(logs.LogDebug).Info("configuration has changed")
 	}
 
-	// if here, collect again since configuration has changed.
-	logger.V(logs.LogDebug).Info("configuration has changed")
+	// if LastRunTime is set, look at LastRunStatus and take action based on that.
+	// - if LastRunStatus is not set or is CollectionStatusFailed => requeue collection and reconciliation
+	// - if LastRunStatus is CollectionStatusCollected => no-op
+	// - if LastRunStatus is CollectionStatusInProgress => wait for result => requeue reconciliation
 	collectorClient := collector.GetClient()
-	err = collectorClient.Collect(ctx, techsupport.Name)
+	if techsupport.Status.LastRunTime != nil {
+		if techsupport.Status.LastRunStatus == nil ||
+			*techsupport.Status.LastRunStatus == libsveltosv1beta1.CollectionStatusFailed {
+
+			_ = collectorClient.Collect(ctx, techsupport.Name)
+			return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+		} else if *techsupport.Status.LastRunStatus == libsveltosv1beta1.CollectionStatusInProgress {
+			return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+		}
+	}
+
+	// Consider whether techsupport should be scheduled now (OnDemand is true or now is past NextScheduledTime)
+	now := time.Now()
+	nextRun, err := r.schedule(ctx, techsupport, logger)
 	if err != nil {
+		logger.V(logs.LogInfo).Info("failed to get next run. Err: %v", err)
 		return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
 	}
+
+	// we just triggered collection. Always reset onDemand to false
+	techsupport.Spec.OnDemand = false
 	techsupport.Status.Hash = currentHash
 
 	logger.V(logs.LogInfo).Info("reconcile techsupport succeeded")
-	// Requeue so to check result
-	return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+	if nextRun != nil {
+		return ctrl.Result{RequeueAfter: nextRun.Sub(now)}
+	}
+
+	return reconcile.Result{}
 }
 
 // SetupWithManager sets up the controller with the Manager.
@@ -136,17 +165,9 @@ func (r *TechsupportReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return nil
 }
 
-func (r *TechsupportReconciler) patchObject(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport) error {
-	helper, err := patch.NewHelper(techsupport, r.Client)
-	if err != nil {
-		return errors.Wrap(err, "failed to init patch helper")
-	}
-
-	return helper.Patch(ctx, techsupport)
-}
-
-func (r *TechsupportReconciler) processResult(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
-	logger logr.Logger) reconcile.Result {
+// processResult get result from collector and update lastRunStatus and FailureMessage
+func (r *TechsupportReconciler) processResult(techsupport *libsveltosv1beta1.Techsupport,
+	logger logr.Logger) {
 
 	collectorClient := collector.GetClient()
 
@@ -159,25 +180,25 @@ func (r *TechsupportReconciler) processResult(ctx context.Context, techsupport *
 	switch result.ResultStatus {
 	case collector.Collected:
 		logger.V(logs.LogInfo).Info("techsupport collected")
-		now := metav1.NewTime(time.Now())
-		techsupport.DeletionTimestamp = &now
-		if controllerutil.ContainsFinalizer(techsupport, libsveltosv1beta1.TechsupportFinalizer) {
-			controllerutil.RemoveFinalizer(techsupport, libsveltosv1beta1.TechsupportFinalizer)
-		}
+		status := libsveltosv1beta1.CollectionStatusCollected
+		techsupport.Status.FailureMessage = nil
+		techsupport.Status.LastRunStatus = &status
 	case collector.InProgress:
 		logger.V(logs.LogInfo).Info("techsupport is in-progress")
-		return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+		status := libsveltosv1beta1.CollectionStatusInProgress
+		techsupport.Status.LastRunStatus = &status
 	case collector.Failed:
-		logger.V(logs.LogInfo).Info("techsupport failed. Requeue for collection")
-		_ = collectorClient.Collect(ctx, techsupport.Name)
-		return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+		logger.V(logs.LogInfo).Info("techsupport failed.")
+		status := libsveltosv1beta1.CollectionStatusFailed
+		techsupport.Status.LastRunStatus = &status
+		if result.Err != nil {
+			failureMsg := result.Err.Error()
+			techsupport.Status.FailureMessage = &failureMsg
+		}
 	case collector.Unavailable:
-		logger.V(logs.LogInfo).Info("techsupport result unavailable. Requeue for collection")
-		_ = collectorClient.Collect(ctx, techsupport.Name)
-		return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+		logger.V(logs.LogInfo).Info("techsupport result unavailable.")
+		techsupport.Status.FailureMessage = nil
 	}
-
-	return reconcile.Result{}
 }
 
 func (r *TechsupportReconciler) getHash(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
@@ -192,7 +213,11 @@ func (r *TechsupportReconciler) getHash(ctx context.Context, techsupport *libsve
 		notification := &techsupport.Spec.Notifications[i]
 		secret, err := collectorClient.GetSecret(ctx, notification)
 		if err != nil {
-			return nil, err
+			if !apierrors.IsNotFound(err) {
+				return nil, err
+			} else {
+				continue
+			}
 		}
 		config += render.AsCode(secret.Data)
 	}
@@ -204,4 +229,41 @@ func (r *TechsupportReconciler) getHash(ctx context.Context, techsupport *libsve
 func (r *TechsupportReconciler) setFailureMessage(techsupport *libsveltosv1beta1.Techsupport, err error) {
 	errorMsg := err.Error()
 	techsupport.Status.FailureMessage = &errorMsg
+}
+
+func (r *TechsupportReconciler) schedule(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
+	logger logr.Logger) (*metav1.Time, error) {
+
+	newLastRunTime := techsupport.Status.LastRunTime
+
+	// If techsupport SchedulingConfig is set, find next time techsupport should be collected
+	now := time.Now()
+	nextRun, err := getNextScheduleTime(techsupport, now)
+	if err != nil {
+		logger.V(logs.LogInfo).Info("failed to get next run. Err: %v", err)
+		return nil, err
+	}
+
+	var newNextScheduleTime *metav1.Time
+	if techsupport.Status.NextScheduleTime == nil {
+		logger.V(logs.LogInfo).Info("set NextScheduleTime")
+		newNextScheduleTime = nextRun
+	} else {
+		if shouldSchedule(techsupport, logger) {
+			logger.V(logs.LogInfo).Info("queuing collection job")
+			collectorClient := collector.GetClient()
+			err = collectorClient.Collect(ctx, techsupport.Name)
+			if err != nil {
+				return nil, err
+			}
+			newLastRunTime = &metav1.Time{Time: now}
+		}
+
+		newNextScheduleTime = nextRun
+	}
+
+	techsupport.Status.LastRunTime = newLastRunTime
+	techsupport.Status.NextScheduleTime = newNextScheduleTime
+
+	return nextRun, nil
 }
