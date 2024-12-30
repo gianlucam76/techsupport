@@ -12,6 +12,7 @@ require (
 	github.com/pkg/errors v0.9.1
 	github.com/projectsveltos/addon-controller v0.44.0
 	github.com/projectsveltos/libsveltos v0.44.1-0.20241218074556-2372f519d291
+	github.com/robfig/cron v1.2.0
 	github.com/slack-go/slack v0.15.0
 	github.com/spf13/pflag v1.0.5
 	gopkg.in/yaml.v2 v2.4.0
@@ -25,7 +26,7 @@ require (
 	sigs.k8s.io/controller-runtime v0.19.3
 )
 
-replace github.com/projectsveltos/libsveltos => github.com/gianlucam76/libsveltos v0.0.0-20241228124910-aec2031b0059
+replace github.com/projectsveltos/libsveltos => github.com/gianlucam76/libsveltos v0.0.0-20241229133720-39ba9d851c63
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect
