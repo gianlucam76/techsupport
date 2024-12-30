@@ -26,21 +26,14 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/go-logr/logr"
-	"github.com/slack-go/slack"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 
 	libsveltosv1beta1 "github.com/projectsveltos/libsveltos/api/v1beta1"
 	logs "github.com/projectsveltos/libsveltos/lib/logsettings"
 )
-
-type slackInfo struct {
-	token     string
-	channelID string
-}
 
 func (c *Collector) sendNotifications(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
 	folder string, logger logr.Logger) error {
@@ -167,11 +160,12 @@ func (c *Collector) sendNotification(ctx context.Context, techsupportName string
 	case libsveltosv1beta1.NotificationTypeSlack:
 		err = c.sendSlackNotification(ctx, techsupportName, notification, compressedFile, logger)
 	case libsveltosv1beta1.NotificationTypeWebex:
-		// TODO: MGIANLUC
+		err = c.sendWebexNotification(ctx, techsupportName, notification, compressedFile, logger)
 	case libsveltosv1beta1.NotificationTypeDiscord:
-		// TODO: MGIANLUC
+		err = c.sendDiscordNotification(ctx, techsupportName, notification, compressedFile, logger)
 	case libsveltosv1beta1.NotificationTypeTeams:
 		// TODO: MGIANLUC
+		logger.V(logs.LogDebug).Info("teams not supported yet")
 	case libsveltosv1beta1.NotificationTypeSMTP:
 		// TODO: MGIANLUC
 		err = errors.New("not supported yet")
@@ -186,68 +180,6 @@ func (c *Collector) sendNotification(ctx context.Context, techsupportName string
 	}
 	logger.V(logs.LogDebug).Info("notification delivered")
 	return nil
-}
-
-func (c *Collector) sendSlackNotification(ctx context.Context, techsupportName string,
-	notication *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
-
-	info, err := c.getSlackInfo(ctx, notication)
-	if err != nil {
-		return err
-	}
-
-	l := logger.WithValues("channel", info.channelID)
-	l.V(logs.LogInfo).Info("send slack message")
-
-	message := fmt.Sprintf("techsupport instance name: %s collected at %s", techsupportName, time.Now())
-
-	api := slack.New(info.token)
-	if api == nil {
-		l.V(logs.LogInfo).Info("failed to get slack client")
-		return err
-	}
-
-	fileStat, err := compressedFile.Stat()
-	if err != nil {
-		l.V(logs.LogInfo).Info("failed to get file size")
-		return err
-	}
-
-	l.V(logs.LogDebug).Info(fmt.Sprintf("sending message to channel %s", info.channelID))
-	params := slack.UploadFileV2Parameters{
-		InitialComment: message,
-		Channel:        info.channelID,
-		File:           compressedFile.Name(),
-		Filename:       "sveltos-" + techsupportName + tarExtension,
-		FileSize:       int(fileStat.Size()),
-	}
-
-	_, err = api.UploadFileV2Context(ctx, params)
-	if err != nil {
-		l.V(logs.LogInfo).Info(fmt.Sprintf("failed to send attachment. Error: %v", err))
-		return err
-	}
-
-	return nil
-}
-
-func (c *Collector) getSlackInfo(ctx context.Context, notification *libsveltosv1beta1.Notification) (*slackInfo, error) {
-	secret, err := c.GetSecret(ctx, notification)
-	if err != nil {
-		return nil, err
-	}
-
-	authToken, ok := secret.Data[libsveltosv1beta1.SlackToken]
-	if !ok {
-		return nil, fmt.Errorf("secret does not contain slack token")
-	}
-
-	channelID, ok := secret.Data[libsveltosv1beta1.SlackChannelID]
-	if !ok {
-		return nil, fmt.Errorf("secret does not contain slack channelID")
-	}
-
-	return &slackInfo{token: string(authToken), channelID: string(channelID)}, nil
 }
 
 func (c *Collector) GetSecret(ctx context.Context, n *libsveltosv1beta1.Notification) (*corev1.Secret, error) {
