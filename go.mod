@@ -28,7 +28,7 @@ require (
 	sigs.k8s.io/controller-runtime v0.19.3
 )
 
-replace github.com/projectsveltos/libsveltos => github.com/gianlucam76/libsveltos v0.0.0-20241229133720-39ba9d851c63
+replace github.com/projectsveltos/libsveltos => github.com/gianlucam76/libsveltos v0.0.0-20241231130345-f4cf8ce55505
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect

@@ -212,6 +212,10 @@ func (c *Collector) collectTechsupportFromMmgtCluster(ctx context.Context, techs
 	if err != nil {
 		return err
 	}
+	err = c.getKubernetesVersion(ctx, c.Config, managementClusterDir, errorFile, logger)
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
@@ -360,6 +364,10 @@ func (c *Collector) collectTechsupportFromManagedCluster(ctx context.Context, te
 		return err
 	}
 	err = c.collectEventsFromManagedCluster(ctx, techsupport, remoteConfig, managedClusterDir, errorFile, logger)
+	if err != nil {
+		return err
+	}
+	err = c.getKubernetesVersion(ctx, remoteConfig, managedClusterDir, errorFile, logger)
 	if err != nil {
 		return err
 	}
