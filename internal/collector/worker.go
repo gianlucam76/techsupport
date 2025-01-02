@@ -28,6 +28,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
@@ -238,6 +240,34 @@ func (c *Collector) collectResourcesFromMgmtCluster(ctx context.Context, techsup
 		}
 	}
 
+	// Dump management cluster object
+	const mgmtClusterNamespace = "mgmt"
+	const mgmtClusterName = "mgmt"
+
+	mgmtClusterObject, err := clusterproxy.GetCluster(ctx, c.Client, mgmtClusterNamespace, mgmtClusterName,
+		libsveltosv1beta1.ClusterTypeSveltos)
+	if err != nil {
+		msg := fmt.Sprintf("failed to get cluster object for %s:%s/%s",
+			libsveltosv1beta1.SveltosClusterKind, mgmtClusterNamespace, mgmtClusterName)
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("%s: %v", msg, err))
+		c.writeError(errorFile, msg, err, logger)
+		return nil
+	}
+
+	unstructuredContent, err := runtime.DefaultUnstructuredConverter.ToUnstructured(mgmtClusterObject)
+	if err != nil {
+		return err
+	}
+
+	u := unstructured.Unstructured{}
+	u.SetUnstructuredContent(unstructuredContent)
+
+	// Dump cluster object (ClusterAPI cluster or SveltosCluster)
+	err = c.dumpObject(&u, resourceDir, mgmtClusterObject.GetName(), logger)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -325,8 +355,10 @@ func (c *Collector) collectTechsupportFromManagedCluster(ctx context.Context, te
 		return err
 	}
 
+	clusterType := clusterproxy.GetClusterType(cluster)
+
 	remoteConfig, err := clusterproxy.GetKubernetesRestConfig(ctx, c.Client, cluster.Namespace, cluster.Name, "", "",
-		clusterproxy.GetClusterType(cluster), logger)
+		clusterType, logger)
 	if err != nil {
 		msg := fmt.Sprintf("failed to get cluster rest.Config for %s:%s/%s",
 			cluster.Kind, cluster.Namespace, cluster.Name)
@@ -336,7 +368,7 @@ func (c *Collector) collectTechsupportFromManagedCluster(ctx context.Context, te
 	}
 
 	remoteClient, err := clusterproxy.GetKubernetesClient(ctx, c.Client, cluster.Namespace, cluster.Name,
-		"", "", clusterproxy.GetClusterType(cluster), logger)
+		"", "", clusterType, logger)
 	if err != nil {
 		msg := fmt.Sprintf("failed to get cluster client for %s:%s/%s",
 			cluster.Kind, cluster.Namespace, cluster.Name)
@@ -354,7 +386,16 @@ func (c *Collector) collectTechsupportFromManagedCluster(ctx context.Context, te
 		return nil
 	}
 
-	err = c.collectResourcesFromManagedCluster(ctx, techsupport, remoteConfig, managedClusterDir, errorFile, logger)
+	clusterObject, err := clusterproxy.GetCluster(ctx, c.Client, cluster.Namespace, cluster.Name, clusterType)
+	if err != nil {
+		msg := fmt.Sprintf("failed to get cluster object for %s:%s/%s",
+			cluster.Kind, cluster.Namespace, cluster.Name)
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("%s: %v", msg, err))
+		c.writeError(errorFile, msg, err, logger)
+	}
+
+	err = c.collectResourcesFromManagedCluster(ctx, techsupport, remoteConfig, clusterObject, managedClusterDir,
+		errorFile, logger)
 	if err != nil {
 		return err
 	}
@@ -376,7 +417,8 @@ func (c *Collector) collectTechsupportFromManagedCluster(ctx context.Context, te
 }
 
 func (c *Collector) collectResourcesFromManagedCluster(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
-	remoteConfig *rest.Config, managedClusterDir string, errorFile *os.File, logger logr.Logger) error {
+	remoteConfig *rest.Config, clusterObject client.Object, managedClusterDir string, errorFile *os.File,
+	logger logr.Logger) error {
 
 	resourceDir := path.Join(managedClusterDir, "resources")
 	err := os.Mkdir(resourceDir, permission0755)
@@ -389,6 +431,22 @@ func (c *Collector) collectResourcesFromManagedCluster(ctx context.Context, tech
 		err := c.dumpResources(ctx, resources, remoteConfig, resourceDir, errorFile, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect resources %v: %v", *resources, err))
+			return err
+		}
+	}
+
+	if clusterObject != nil {
+		unstructuredContent, err := runtime.DefaultUnstructuredConverter.ToUnstructured(clusterObject)
+		if err != nil {
+			return err
+		}
+
+		u := unstructured.Unstructured{}
+		u.SetUnstructuredContent(unstructuredContent)
+
+		// Dump cluster object (ClusterAPI cluster or SveltosCluster)
+		err = c.dumpObject(&u, resourceDir, clusterObject.GetName(), logger)
+		if err != nil {
 			return err
 		}
 	}
