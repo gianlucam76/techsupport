@@ -107,7 +107,7 @@ func (c *Collector) dumpPodLogs(ctx context.Context, clusterClientset *kubernete
 			if containerStatus.Name == container.Name &&
 				containerStatus.RestartCount > 0 {
 
-				resourceFilePath := path.Join(logFilePath, pod.Namespace,
+				resourceFilePath := path.Join(logDir, pod.Namespace,
 					pod.Name+"-"+container.Name+".previous")
 
 				err := os.MkdirAll(filepath.Dir(resourceFilePath), permission0755)

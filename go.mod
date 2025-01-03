@@ -8,12 +8,13 @@ require (
 	github.com/fluxcd/source-controller/api v1.4.1
 	github.com/gdexlab/go-render v1.0.1
 	github.com/go-logr/logr v1.4.2
+	github.com/go-telegram-bot-api/telegram-bot-api/v5 v5.5.1
 	github.com/jbogarin/go-cisco-webex-teams v0.4.3
 	github.com/onsi/ginkgo/v2 v2.22.2
 	github.com/onsi/gomega v1.36.2
 	github.com/pkg/errors v0.9.1
 	github.com/projectsveltos/addon-controller v0.44.0
-	github.com/projectsveltos/libsveltos v0.44.1-0.20241218074556-2372f519d291
+	github.com/projectsveltos/libsveltos v0.44.1-0.20250103101813-2ae46c8fe0f5
 	github.com/robfig/cron v1.2.0
 	github.com/slack-go/slack v0.15.0
 	github.com/spf13/pflag v1.0.5
@@ -27,8 +28,6 @@ require (
 	sigs.k8s.io/cluster-api v1.9.3
 	sigs.k8s.io/controller-runtime v0.19.3
 )
-
-replace github.com/projectsveltos/libsveltos => github.com/gianlucam76/libsveltos v0.0.0-20250101092703-a6486c8918a2
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect
