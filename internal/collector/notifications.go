@@ -163,6 +163,8 @@ func (c *Collector) sendNotification(ctx context.Context, techsupportName string
 		err = c.sendWebexNotification(ctx, techsupportName, notification, compressedFile, logger)
 	case libsveltosv1beta1.NotificationTypeDiscord:
 		err = c.sendDiscordNotification(ctx, techsupportName, notification, compressedFile, logger)
+	case libsveltosv1beta1.NotificationTypeTelegram:
+		err = c.sendTelegramNotification(ctx, techsupportName, notification, compressedFile, logger)
 	case libsveltosv1beta1.NotificationTypeTeams:
 		// TODO: MGIANLUC
 		logger.V(logs.LogDebug).Info("teams not supported yet")
@@ -192,7 +194,7 @@ func (c *Collector) GetSecret(ctx context.Context, n *libsveltosv1beta1.Notifica
 	}
 
 	if n.NotificationRef.APIVersion != "v1" {
-		return nil, fmt.Errorf("notification must reference secret containing slack token/channel id")
+		return nil, fmt.Errorf("notification must reference v1/Secret containing slack token/channel id")
 	}
 
 	secret := &corev1.Secret{}

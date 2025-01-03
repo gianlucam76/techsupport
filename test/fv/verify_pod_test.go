@@ -28,12 +28,13 @@ import (
 
 var _ = Describe("Deployment Ready", func() {
 	It("Verify techsupport deployment is ready", Label("FV"), func() {
-		namespace := "projectsveltos"
+
 		name := "techsupport-controller"
 		depl := &appsv1.Deployment{}
 
 		Consistently(func() bool {
-			Expect(k8sClient.Get(context.TODO(), types.NamespacedName{Namespace: namespace, Name: name}, depl)).To(Succeed())
+			Expect(k8sClient.Get(context.TODO(), types.NamespacedName{Namespace: projectsveltosNamespace, Name: name},
+				depl)).To(Succeed())
 			return depl.Status.AvailableReplicas == *depl.Spec.Replicas
 		}, timeout, pollingInterval).Should(BeTrue())
 	})

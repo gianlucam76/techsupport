@@ -101,6 +101,8 @@ func (r *TechsupportReconciler) reconcileTechsupportNormal(ctx context.Context,
 	// Get hash of current configuration (at this very precise moment)
 	currentHash, err := r.getHash(ctx, techsupport)
 	if err != nil {
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to evaluate hash: %v", err))
+		techsupport.Status.Hash = nil
 		r.setFailureMessage(techsupport, err)
 		return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
 	}
@@ -198,6 +200,7 @@ func (r *TechsupportReconciler) processResult(techsupport *libsveltosv1beta1.Tec
 	case collector.Unavailable:
 		logger.V(logs.LogInfo).Info("techsupport result unavailable.")
 		techsupport.Status.FailureMessage = nil
+		techsupport.Status.LastRunStatus = nil
 	}
 }
 
