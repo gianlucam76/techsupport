@@ -4,6 +4,7 @@ go 1.23.4
 
 require (
 	github.com/TwiN/go-color v1.4.1
+	github.com/atc0005/go-teams-notify/v2 v2.13.0
 	github.com/bwmarrin/discordgo v0.28.1
 	github.com/fluxcd/source-controller/api v1.4.1
 	github.com/gdexlab/go-render v1.0.1
