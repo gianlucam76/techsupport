@@ -21,7 +21,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -45,8 +44,8 @@ func (c *Collector) sendNotifications(ctx context.Context, techsupport *libsvelt
 	}
 
 	for i := range techsupport.Spec.Notifications {
-		notication := &techsupport.Spec.Notifications[i]
-		err = c.sendNotification(ctx, techsupport.Name, notication, compressedFile, logger)
+		notification := &techsupport.Spec.Notifications[i]
+		err = c.sendNotification(ctx, techsupport.Name, notification, compressedFile, logger)
 		if err != nil {
 			return err
 		}
@@ -169,8 +168,7 @@ func (c *Collector) sendNotification(ctx context.Context, techsupportName string
 		// TODO: MGIANLUC
 		logger.V(logs.LogDebug).Info("teams not supported yet")
 	case libsveltosv1beta1.NotificationTypeSMTP:
-		// TODO: MGIANLUC
-		err = errors.New("not supported yet")
+		err = c.sendSMTPNotification(ctx, techsupportName, notification, compressedFile, logger)
 	default:
 		logger.V(logs.LogInfo).Info("no handler registered for notification")
 		panic(1)
