@@ -35,9 +35,9 @@ type slackInfo struct {
 }
 
 func (c *Collector) sendSlackNotification(ctx context.Context, techsupportName string,
-	notication *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
+	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
 
-	info, err := c.getSlackInfo(ctx, notication)
+	info, err := c.getSlackInfo(ctx, notification)
 	if err != nil {
 		return err
 	}

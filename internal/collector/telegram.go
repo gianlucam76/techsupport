@@ -35,15 +35,15 @@ type telegramInfo struct {
 }
 
 func (c *Collector) sendTelegramNotification(ctx context.Context, _ string,
-	notication *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
+	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
 
-	info, err := c.getTelegramInfo(ctx, notication)
+	info, err := c.getTelegramInfo(ctx, notification)
 	if err != nil {
 		return err
 	}
 
 	l := logger.WithValues("chatID", info.chatID)
-	l.V(logs.LogInfo).Info("send slack message")
+	l.V(logs.LogInfo).Info("send telegram message")
 
 	bot, err := tgbotapi.NewBotAPI(info.token)
 	if err != nil {
