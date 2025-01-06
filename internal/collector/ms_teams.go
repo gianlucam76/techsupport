@@ -72,7 +72,7 @@ func (c *Collector) sendTeamsNotification(ctx context.Context, techsupportName s
 		return err
 	}
 
-	err = c.sendFileToTeams(info.webhookUrl, compressedFile.Name())
+	err = c.sendFileToTeams(ctx, info.webhookUrl, compressedFile.Name())
 	if err != nil {
 		l.V(logs.LogInfo).Info(fmt.Sprintf("failed to send Teams file: %v", err))
 		return err
@@ -95,7 +95,7 @@ func (c *Collector) getTeamsInfo(ctx context.Context, notification *libsveltosv1
 	return &teamsInfo{webhookUrl: string(webhookUrl)}, nil
 }
 
-func (c *Collector) sendFileToTeams(webhookURL, filePath string) error {
+func (c *Collector) sendFileToTeams(ctx context.Context, webhookURL, filePath string) error {
 	file, err := os.Open(filePath)
 	if err != nil {
 		return fmt.Errorf("failed to open file: %w", err)
@@ -120,7 +120,7 @@ func (c *Collector) sendFileToTeams(webhookURL, filePath string) error {
 		return fmt.Errorf("failed to close writer: %w", err)
 	}
 
-	req, err := http.NewRequest("POST", webhookURL, body)
+	req, err := http.NewRequestWithContext(ctx, "POST", webhookURL, body)
 	if err != nil {
 		return fmt.Errorf("failed to create request: %w", err)
 	}
