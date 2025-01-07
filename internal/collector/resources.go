@@ -151,7 +151,10 @@ func (c *Collector) dumpObject(resource client.Object, tempDir, filename string,
 	kind := resource.GetObjectKind().GroupVersionKind().Kind
 	namespace := metaObj.GetNamespace()
 
-	resourceFilePath := path.Join(tempDir, namespace, kind, filename+".yaml")
+	resourceFilePath := path.Join(tempDir, kind, namespace, filename+".yaml")
+	if namespace == "" {
+		resourceFilePath = path.Join(tempDir, kind, filename+".yaml")
+	}
 	err = os.MkdirAll(filepath.Dir(resourceFilePath), permission0755)
 	if err != nil {
 		return err

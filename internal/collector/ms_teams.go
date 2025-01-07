@@ -38,7 +38,8 @@ type teamsInfo struct {
 	webhookUrl string
 }
 
-func (c *Collector) sendTeamsNotification(ctx context.Context, techsupportName string,
+// TODO: It appears there is no support to send attachment to teams. If this holds, remove this
+func (c *Collector) SendTeamsNotification(ctx context.Context, techsupportName string,
 	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
 
 	info, err := c.getTeamsInfo(ctx, notification)

@@ -464,8 +464,8 @@ func (c *Collector) collectLogsFromManagedCluster(ctx context.Context, techsuppo
 		return err
 	}
 
-	for i := range techsupport.Spec.FromManagement.Logs {
-		log := &techsupport.Spec.FromManagement.Logs[i]
+	for i := range techsupport.Spec.FromManaged.Logs {
+		log := &techsupport.Spec.FromManaged.Logs[i]
 		err := c.collectLogs(ctx, log, remoteClient, remoteClientset, logDir, errorFile, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to collect logs %v: %v", *log, err))
