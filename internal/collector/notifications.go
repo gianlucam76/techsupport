@@ -165,7 +165,7 @@ func (c *Collector) sendNotification(ctx context.Context, techsupportName string
 	case libsveltosv1beta1.NotificationTypeTelegram:
 		err = c.sendTelegramNotification(ctx, techsupportName, notification, compressedFile, logger)
 	case libsveltosv1beta1.NotificationTypeTeams:
-		err = c.sendTeamsNotification(ctx, techsupportName, notification, compressedFile, logger)
+		logger.V(logs.LogDebug).Info("teams not supported yet")
 	case libsveltosv1beta1.NotificationTypeSMTP:
 		err = c.sendSMTPNotification(ctx, techsupportName, notification, compressedFile, logger)
 	default:
