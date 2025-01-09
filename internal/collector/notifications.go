@@ -34,7 +34,7 @@ import (
 	logs "github.com/projectsveltos/libsveltos/lib/logsettings"
 )
 
-func (c *Collector) sendNotifications(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
+func (c *Collector) sendTechsupport(ctx context.Context, techsupport *libsveltosv1beta1.Techsupport,
 	folder string, logger logr.Logger) error {
 
 	logger.V(logs.LogInfo).Info(fmt.Sprintf("compress folder %s", folder))
@@ -43,9 +43,9 @@ func (c *Collector) sendNotifications(ctx context.Context, techsupport *libsvelt
 		return err
 	}
 
-	for i := range techsupport.Spec.Notifications {
-		notification := &techsupport.Spec.Notifications[i]
-		err = c.sendNotification(ctx, techsupport.Name, notification, compressedFile, logger)
+	for i := range techsupport.Spec.DeliveryMethods {
+		notification := &techsupport.Spec.DeliveryMethods[i]
+		err = c.deliverTechsupport(ctx, techsupport.Name, notification, compressedFile, logger)
 		if err != nil {
 			return err
 		}
@@ -145,59 +145,51 @@ func (c *Collector) compress(src string, buf io.Writer) error {
 	return nil
 }
 
-// sendNotification delivers notification
-func (c *Collector) sendNotification(ctx context.Context, techsupportName string,
-	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
+// deliverTechsupport delivers collected data
+func (c *Collector) deliverTechsupport(ctx context.Context, techsupportName string,
+	deliveryMethod *libsveltosv1beta1.DeliveryMethod, compressedFile *os.File, logger logr.Logger) error {
 
-	logger = logger.WithValues("notification", fmt.Sprintf("%s:%s", notification.Type, notification.Name))
-	logger.V(logs.LogDebug).Info("deliver notification")
+	logger = logger.WithValues("deliveryMethod", fmt.Sprintf("%s:%s", deliveryMethod.Type, deliveryMethod.Name))
+	logger.V(logs.LogDebug).Info("deliver techsupport")
 
 	var err error
-	switch notification.Type {
-	case libsveltosv1beta1.NotificationTypeKubernetesEvent:
-		// Not supported
-	case libsveltosv1beta1.NotificationTypeSlack:
-		err = c.sendSlackNotification(ctx, techsupportName, notification, compressedFile, logger)
-	case libsveltosv1beta1.NotificationTypeWebex:
-		err = c.sendWebexNotification(ctx, techsupportName, notification, compressedFile, logger)
-	case libsveltosv1beta1.NotificationTypeDiscord:
-		err = c.sendDiscordNotification(ctx, techsupportName, notification, compressedFile, logger)
-	case libsveltosv1beta1.NotificationTypeTelegram:
-		err = c.sendTelegramNotification(ctx, techsupportName, notification, compressedFile, logger)
-	case libsveltosv1beta1.NotificationTypeTeams:
-		logger.V(logs.LogDebug).Info("teams not supported yet")
-	case libsveltosv1beta1.NotificationTypeSMTP:
-		err = c.sendSMTPNotification(ctx, techsupportName, notification, compressedFile, logger)
+
+	switch deliveryMethod.Type {
+	case libsveltosv1beta1.DeliveryTypeSlack:
+		err = c.deliverToSlack(ctx, techsupportName, deliveryMethod, compressedFile, logger)
+	case libsveltosv1beta1.DeliveryTypeWebex:
+		err = c.deliverToWebex(ctx, techsupportName, deliveryMethod, compressedFile, logger)
+	case libsveltosv1beta1.DeliveryTypeDiscord:
+		err = c.deliverToDiscord(ctx, techsupportName, deliveryMethod, compressedFile, logger)
+	case libsveltosv1beta1.DeliveryTypeTelegram:
+		err = c.deliverToTelegram(ctx, techsupportName, deliveryMethod, compressedFile, logger)
+	case libsveltosv1beta1.DeliveryTypeSFTP:
+		err = c.deliverToSFTP(ctx, techsupportName, deliveryMethod, compressedFile, logger)
+	case libsveltosv1beta1.DeliveryTypeSMTP:
+		err = c.deliverToSMTP(ctx, techsupportName, deliveryMethod, compressedFile, logger)
 	default:
-		logger.V(logs.LogInfo).Info("no handler registered for notification")
+		logger.V(logs.LogInfo).Info("no handler registered for delivery option")
 		panic(1)
 	}
 
 	if err != nil {
-		logger.V(logs.LogInfo).Info("failed to send notification")
+		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to deliver techsupport: %v", err))
 		return err
 	}
-	logger.V(logs.LogDebug).Info("notification delivered")
+
+	logger.V(logs.LogDebug).Info("techsupport delivered")
 	return nil
 }
 
-func (c *Collector) GetSecret(ctx context.Context, n *libsveltosv1beta1.Notification) (*corev1.Secret, error) {
-	if n.NotificationRef == nil {
+func (c *Collector) GetSecret(ctx context.Context, dm *libsveltosv1beta1.DeliveryMethod) (*corev1.Secret, error) {
+	if dm.SecretRef == nil {
 		return nil, fmt.Errorf("notification must reference secret containing slack token/channel id")
-	}
-
-	if n.NotificationRef.Kind != "Secret" {
-		return nil, fmt.Errorf("notification must reference secret containing slack token/channel id")
-	}
-
-	if n.NotificationRef.APIVersion != "v1" {
-		return nil, fmt.Errorf("notification must reference v1/Secret containing slack token/channel id")
 	}
 
 	secret := &corev1.Secret{}
 	err := c.Get(ctx, types.NamespacedName{
-		Namespace: n.NotificationRef.Namespace,
-		Name:      n.NotificationRef.Name,
+		Namespace: dm.SecretRef.Namespace,
+		Name:      dm.SecretRef.Name,
 	}, secret)
 	if err != nil {
 		return nil, err

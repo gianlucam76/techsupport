@@ -35,10 +35,10 @@ type webexInfo struct {
 	room  string
 }
 
-func (c *Collector) sendWebexNotification(ctx context.Context, techsupportName string,
-	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
+func (c *Collector) deliverToWebex(ctx context.Context, techsupportName string,
+	deliveryMethod *libsveltosv1beta1.DeliveryMethod, compressedFile *os.File, logger logr.Logger) error {
 
-	info, err := c.getWebexInfo(ctx, notification)
+	info, err := c.getWebexInfo(ctx, deliveryMethod)
 	if err != nil {
 		return err
 	}
@@ -98,10 +98,16 @@ func (c *Collector) sendWebexNotification(ctx context.Context, techsupportName s
 	return nil
 }
 
-func (c *Collector) getWebexInfo(ctx context.Context, notification *libsveltosv1beta1.Notification) (*webexInfo, error) {
-	secret, err := c.GetSecret(ctx, notification)
+func (c *Collector) getWebexInfo(ctx context.Context, deliveryMethod *libsveltosv1beta1.DeliveryMethod,
+) (*webexInfo, error) {
+
+	secret, err := c.GetSecret(ctx, deliveryMethod)
 	if err != nil {
 		return nil, err
+	}
+
+	if secret.Data == nil {
+		return nil, fmt.Errorf("secret data section is empty")
 	}
 
 	authToken, ok := secret.Data[libsveltosv1beta1.WebexToken]

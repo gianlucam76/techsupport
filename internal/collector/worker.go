@@ -184,7 +184,7 @@ func (c *Collector) collectTechsupport(ctx context.Context, techsupportName stri
 		}
 	}
 
-	err = c.sendNotifications(ctx, techsupport, techsupportDir, logger)
+	err = c.sendTechsupport(ctx, techsupport, techsupportDir, logger)
 	if err != nil {
 		return err
 	}

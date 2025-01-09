@@ -34,10 +34,10 @@ type telegramInfo struct {
 	chatID int64
 }
 
-func (c *Collector) sendTelegramNotification(ctx context.Context, _ string,
-	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
+func (c *Collector) deliverToTelegram(ctx context.Context, _ string,
+	deliveryMethod *libsveltosv1beta1.DeliveryMethod, compressedFile *os.File, logger logr.Logger) error {
 
-	info, err := c.getTelegramInfo(ctx, notification)
+	info, err := c.getTelegramInfo(ctx, deliveryMethod)
 	if err != nil {
 		return err
 	}
@@ -58,10 +58,16 @@ func (c *Collector) sendTelegramNotification(ctx context.Context, _ string,
 	return err
 }
 
-func (c *Collector) getTelegramInfo(ctx context.Context, notification *libsveltosv1beta1.Notification) (*telegramInfo, error) {
-	secret, err := c.GetSecret(ctx, notification)
+func (c *Collector) getTelegramInfo(ctx context.Context, deliveryMethod *libsveltosv1beta1.DeliveryMethod,
+) (*telegramInfo, error) {
+
+	secret, err := c.GetSecret(ctx, deliveryMethod)
 	if err != nil {
 		return nil, err
+	}
+
+	if secret.Data == nil {
+		return nil, fmt.Errorf("secret data section is empty")
 	}
 
 	authToken, ok := secret.Data[libsveltosv1beta1.TelegramToken]

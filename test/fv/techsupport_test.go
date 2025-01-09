@@ -41,16 +41,14 @@ var _ = Describe("Collect Techsupport", func() {
 			},
 			Spec: libsveltosv1beta1.TechsupportSpec{
 				OnDemand: true,
-				Notifications: []libsveltosv1beta1.Notification{
+				DeliveryMethods: []libsveltosv1beta1.DeliveryMethod{
 					{
 						// Secret does not exist
 						Name: randomString(),
-						Type: libsveltosv1beta1.NotificationTypeDiscord,
-						NotificationRef: &corev1.ObjectReference{
-							Namespace:  randomString(),
-							Name:       secretName,
-							Kind:       string(libsveltosv1beta1.SecretReferencedResourceKind),
-							APIVersion: "v1",
+						Type: libsveltosv1beta1.DeliveryTypeDiscord,
+						SecretRef: &corev1.SecretReference{
+							Namespace: randomString(),
+							Name:      secretName,
 						},
 					},
 				},
