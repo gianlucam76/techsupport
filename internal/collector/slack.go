@@ -34,10 +34,10 @@ type slackInfo struct {
 	channelID string
 }
 
-func (c *Collector) sendSlackNotification(ctx context.Context, techsupportName string,
-	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
+func (c *Collector) deliverToSlack(ctx context.Context, techsupportName string,
+	deliveryMethod *libsveltosv1beta1.DeliveryMethod, compressedFile *os.File, logger logr.Logger) error {
 
-	info, err := c.getSlackInfo(ctx, notification)
+	info, err := c.getSlackInfo(ctx, deliveryMethod)
 	if err != nil {
 		return err
 	}
@@ -77,10 +77,16 @@ func (c *Collector) sendSlackNotification(ctx context.Context, techsupportName s
 	return nil
 }
 
-func (c *Collector) getSlackInfo(ctx context.Context, notification *libsveltosv1beta1.Notification) (*slackInfo, error) {
-	secret, err := c.GetSecret(ctx, notification)
+func (c *Collector) getSlackInfo(ctx context.Context, deliveryMethod *libsveltosv1beta1.DeliveryMethod,
+) (*slackInfo, error) {
+
+	secret, err := c.GetSecret(ctx, deliveryMethod)
 	if err != nil {
 		return nil, err
+	}
+
+	if secret.Data == nil {
+		return nil, fmt.Errorf("secret data section is empty")
 	}
 
 	authToken, ok := secret.Data[libsveltosv1beta1.SlackToken]

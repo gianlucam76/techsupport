@@ -23,21 +23,31 @@ import (
 	"time"
 
 	"github.com/go-logr/logr"
+	corev1 "k8s.io/api/core/v1"
 
 	libsveltosv1beta1 "github.com/projectsveltos/libsveltos/api/v1beta1"
 	logs "github.com/projectsveltos/libsveltos/lib/logsettings"
 	sveltosnotifications "github.com/projectsveltos/libsveltos/lib/notifications"
 )
 
-func (c *Collector) sendSMTPNotification(ctx context.Context, techsupportName string,
-	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
+func (c *Collector) deliverToSMTP(ctx context.Context, techsupportName string,
+	deliveryMethod *libsveltosv1beta1.DeliveryMethod, compressedFile *os.File, logger logr.Logger) error {
 
-	mailer, err := sveltosnotifications.NewMailer(ctx, c.Client, notification)
+	if deliveryMethod.SecretRef == nil {
+		return fmt.Errorf("secretRef is not set")
+	}
+
+	mailer, err := sveltosnotifications.NewMailer(ctx, c.Client, &corev1.ObjectReference{
+		Kind:       "Secret",
+		APIVersion: "v1",
+		Namespace:  deliveryMethod.SecretRef.Namespace,
+		Name:       deliveryMethod.SecretRef.Name,
+	})
 	if err != nil {
 		return err
 	}
 
-	l := logger.WithValues("notification", notification.Name)
+	l := logger.WithValues("notification", deliveryMethod.Name)
 	l.V(logs.LogInfo).Info("send smtp message")
 
 	message := fmt.Sprintf("techsupport instance name: %s collected at %s", techsupportName, time.Now())

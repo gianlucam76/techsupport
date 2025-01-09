@@ -212,8 +212,8 @@ func (r *TechsupportReconciler) getHash(ctx context.Context, techsupport *libsve
 	config += render.AsCode(techsupport.Spec)
 
 	collectorClient := collector.GetClient()
-	for i := range techsupport.Spec.Notifications {
-		notification := &techsupport.Spec.Notifications[i]
+	for i := range techsupport.Spec.DeliveryMethods {
+		notification := &techsupport.Spec.DeliveryMethods[i]
 		secret, err := collectorClient.GetSecret(ctx, notification)
 		if err != nil {
 			if !apierrors.IsNotFound(err) {

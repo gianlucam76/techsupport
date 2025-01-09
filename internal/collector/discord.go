@@ -35,10 +35,10 @@ type discordInfo struct {
 	serverID string
 }
 
-func (c *Collector) sendDiscordNotification(ctx context.Context, techsupportName string,
-	notification *libsveltosv1beta1.Notification, compressedFile *os.File, logger logr.Logger) error {
+func (c *Collector) deliverToDiscord(ctx context.Context, techsupportName string,
+	deliveryMethod *libsveltosv1beta1.DeliveryMethod, compressedFile *os.File, logger logr.Logger) error {
 
-	info, err := c.getDiscordInfo(ctx, notification)
+	info, err := c.getDiscordInfo(ctx, deliveryMethod)
 	if err != nil {
 		return err
 	}
@@ -86,10 +86,16 @@ func (c *Collector) sendDiscordNotification(ctx context.Context, techsupportName
 	return err
 }
 
-func (c *Collector) getDiscordInfo(ctx context.Context, notification *libsveltosv1beta1.Notification) (*discordInfo, error) {
-	secret, err := c.GetSecret(ctx, notification)
+func (c *Collector) getDiscordInfo(ctx context.Context, deliveryMethod *libsveltosv1beta1.DeliveryMethod,
+) (*discordInfo, error) {
+
+	secret, err := c.GetSecret(ctx, deliveryMethod)
 	if err != nil {
 		return nil, err
+	}
+
+	if secret.Data == nil {
+		return nil, fmt.Errorf("secret data section is empty")
 	}
 
 	authToken, ok := secret.Data[libsveltosv1beta1.DiscordToken]
