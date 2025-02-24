@@ -48,16 +48,17 @@ import (
 )
 
 var (
-	setupLog             = ctrl.Log.WithName("setup")
-	concurrentReconciles int
-	restConfigQPS        float32
-	restConfigBurst      int
-	syncPeriod           time.Duration
-	metricsAddr          string
-	probeAddr            string
-	secureMetrics        bool
-	enableHTTP2          bool
-	workers              int
+	setupLog              = ctrl.Log.WithName("setup")
+	concurrentReconciles  int
+	restConfigQPS         float32
+	restConfigBurst       int
+	syncPeriod            time.Duration
+	metricsAddr           string
+	probeAddr             string
+	secureMetrics         bool
+	enableHTTP2           bool
+	workers               int
+	capiOnboardAnnotation string
 )
 
 //+kubebuilder:rbac:groups=lib.projectsveltos.io,resources=debuggingconfigurations,verbs=get;list;watch
@@ -135,7 +136,7 @@ func main() {
 	}
 
 	collector.InitializeClient(ctx, ctrl.Log.WithName("collector"), mgr.GetConfig(),
-		mgr.GetClient(), clientSet, scheme, workers)
+		mgr.GetClient(), clientSet, scheme, workers, capiOnboardAnnotation)
 
 	if err = (&controller.TechsupportReconciler{
 		Client:               mgr.GetClient(),
@@ -165,6 +166,9 @@ func initFlags(fs *pflag.FlagSet) {
 
 	flag.BoolVar(&enableHTTP2, "enable-http2", false,
 		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
+
+	fs.StringVar(&capiOnboardAnnotation, "capi-onboard-annotation", "",
+		"If provided, Sveltos will only manage CAPI clusters that have this exact annotation.")
 
 	const defaultWorkers = 1
 	fs.IntVar(&workers, "worker-number", defaultWorkers,

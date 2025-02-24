@@ -504,7 +504,8 @@ func (c *Collector) getMatchingClusters(ctx context.Context, clusterSelector *me
 	var matchingCluster []corev1.ObjectReference
 	if clusterSelector != nil {
 		var err error
-		matchingCluster, err = clusterproxy.GetMatchingClusters(ctx, c, clusterSelector, "", logger)
+		matchingCluster, err = clusterproxy.GetMatchingClusters(ctx, c, clusterSelector, "",
+			c.capiOnboardAnnotation, logger)
 		if err != nil {
 			return nil, err
 		}

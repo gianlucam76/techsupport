@@ -43,6 +43,8 @@ type Collector struct {
 	clientset *kubernetes.Clientset
 	scheme    *runtime.Scheme
 
+	capiOnboardAnnotation string
+
 	mu *sync.Mutex
 
 	// A request represents a request to collect resources/logs (for instance
@@ -63,14 +65,15 @@ type Collector struct {
 
 // InitializeClient initializes a client implementing the CollectorInterface
 func InitializeClient(ctx context.Context, l logr.Logger, config *rest.Config, c client.Client,
-	cs *kubernetes.Clientset, scheme *runtime.Scheme, numOfWorker int) {
+	cs *kubernetes.Clientset, scheme *runtime.Scheme, numOfWorker int, capiOnboardAnnotation string) {
 
 	if collectorInstance == nil {
 		getClientLock.Lock()
 		defer getClientLock.Unlock()
 		if collectorInstance == nil {
 			l.V(logs.LogInfo).Info(fmt.Sprintf("Creating instance now. Number of workers: %d", numOfWorker))
-			collectorInstance = &Collector{log: l, Client: c, Config: config, clientset: cs, scheme: scheme}
+			collectorInstance = &Collector{log: l, Client: c, Config: config, clientset: cs, scheme: scheme,
+				capiOnboardAnnotation: capiOnboardAnnotation}
 			collectorInstance.startWorkloadWorkers(ctx, numOfWorker, l)
 		}
 	}
