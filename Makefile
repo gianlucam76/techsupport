@@ -369,9 +369,3 @@ deploy-projectsveltos: $(KUSTOMIZE)
 
 	@echo "Waiting for projectsveltos techsupport to be available..."
 	$(KUBECTL) wait --for=condition=Available deployment/techsupport-controller -n projectsveltos --timeout=$(TIMEOUT)
-
-	@echo "Install sveltos conversion webhook (use dev for conversion-webhook)"
-	$(KUBECTL) apply -f  https://raw.githubusercontent.com/projectsveltos/conversion-webhook/dev/manifest/manifest.yaml
-
-	@echo "Waiting for projectsveltos conversion webhook to be available..."
-	$(KUBECTL) wait --for=condition=Available deployment/conversion-webhook -n projectsveltos --timeout=$(TIMEOUT)
