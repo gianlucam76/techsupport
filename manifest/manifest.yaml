@@ -106,7 +106,7 @@ spec:
         - --v=5
         command:
         - /manager
-        image: docker.io/projectsveltos/techsupport:v0.50.0
+        image: docker.io/projectsveltos/techsupport:main
         livenessProbe:
           httpGet:
             path: /healthz
