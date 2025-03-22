@@ -10,12 +10,12 @@ require (
 	github.com/go-logr/logr v1.4.2
 	github.com/go-telegram-bot-api/telegram-bot-api/v5 v5.5.1
 	github.com/jbogarin/go-cisco-webex-teams v0.4.3
-	github.com/onsi/ginkgo/v2 v2.23.0
-	github.com/onsi/gomega v1.36.2
+	github.com/onsi/ginkgo/v2 v2.23.3
+	github.com/onsi/gomega v1.36.3
 	github.com/pkg/errors v0.9.1
 	github.com/pkg/sftp v1.13.8
-	github.com/projectsveltos/addon-controller v0.50.0
-	github.com/projectsveltos/libsveltos v0.50.0
+	github.com/projectsveltos/addon-controller v0.51.1
+	github.com/projectsveltos/libsveltos v0.51.1
 	github.com/robfig/cron v1.2.0
 	github.com/slack-go/slack v0.16.0
 	github.com/spf13/pflag v1.0.6
@@ -93,7 +93,7 @@ require (
 	k8s.io/cluster-bootstrap v0.32.3 // indirect
 	k8s.io/kube-openapi v0.0.0-20250318190949-c8a335a9a2ff // indirect
 	k8s.io/kubectl v0.32.3 // indirect
-	k8s.io/utils v0.0.0-20241210054802-24370beab758 // indirect
+	k8s.io/utils v0.0.0-20250321185631-1f6e0b77f77e // indirect
 	sigs.k8s.io/json v0.0.0-20241014173422-cfa47c3a1cc8 // indirect
 	sigs.k8s.io/randfill v1.0.0 // indirect
 	sigs.k8s.io/structured-merge-diff/v4 v4.6.0 // indirect
