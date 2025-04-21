@@ -14,8 +14,8 @@ require (
 	github.com/onsi/gomega v1.37.0
 	github.com/pkg/errors v0.9.1
 	github.com/pkg/sftp v1.13.9
-	github.com/projectsveltos/addon-controller v0.52.1
-	github.com/projectsveltos/libsveltos v0.52.1
+	github.com/projectsveltos/addon-controller v0.52.2
+	github.com/projectsveltos/libsveltos v0.52.2
 	github.com/robfig/cron v1.2.0
 	github.com/slack-go/slack v0.16.0
 	github.com/spf13/pflag v1.0.6
@@ -77,7 +77,7 @@ require (
 	go.opentelemetry.io/otel v1.35.0 // indirect
 	go.opentelemetry.io/otel/trace v1.35.0 // indirect
 	go.uber.org/automaxprocs v1.6.0 // indirect
-	golang.org/x/net v0.37.0 // indirect
+	golang.org/x/net v0.39.0 // indirect
 	golang.org/x/oauth2 v0.28.0 // indirect
 	golang.org/x/sync v0.13.0 // indirect
 	golang.org/x/sys v0.32.0 // indirect
