@@ -31,5 +31,6 @@ manager_image_patch.yaml-e
 manager_pull_policy.yaml-e
 manager_auth_proxy_patch.yaml-e
 config/default/manager_image_patch.yaml-e
+test/kind-cluster.yaml.tmp
 
 version.txt
