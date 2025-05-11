@@ -14,8 +14,8 @@ require (
 	github.com/onsi/gomega v1.37.0
 	github.com/pkg/errors v0.9.1
 	github.com/pkg/sftp v1.13.9
-	github.com/projectsveltos/addon-controller v0.53.0
-	github.com/projectsveltos/libsveltos v0.53.0
+	github.com/projectsveltos/addon-controller v0.54.0
+	github.com/projectsveltos/libsveltos v0.54.0
 	github.com/robfig/cron v1.2.0
 	github.com/slack-go/slack v0.16.0
 	github.com/spf13/pflag v1.0.6
@@ -79,10 +79,10 @@ require (
 	go.uber.org/automaxprocs v1.6.0 // indirect
 	golang.org/x/net v0.39.0 // indirect
 	golang.org/x/oauth2 v0.28.0 // indirect
-	golang.org/x/sync v0.13.0 // indirect
+	golang.org/x/sync v0.14.0 // indirect
 	golang.org/x/sys v0.32.0 // indirect
 	golang.org/x/term v0.31.0 // indirect
-	golang.org/x/text v0.24.0 // indirect
+	golang.org/x/text v0.25.0 // indirect
 	golang.org/x/time v0.11.0 // indirect
 	golang.org/x/tools v0.31.0 // indirect
 	gomodules.xyz/jsonpatch/v2 v2.5.0 // indirect
