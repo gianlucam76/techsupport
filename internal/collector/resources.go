@@ -123,11 +123,9 @@ func (c *Collector) dumpResources(ctx context.Context, resourceSelector *libsvel
 func (c *Collector) isMatch(u *unstructured.Unstructured, resourceSelector *libsveltosv1beta1.ResourceSelector,
 	logger logr.Logger) (bool, error) {
 
-	gvk := u.GroupVersionKind()
-
 	var isMatch bool
 
-	isMatch, err := sveltoscel.EvaluateRules(gvk, u, resourceSelector.EvaluateCEL, logger)
+	isMatch, err := sveltoscel.EvaluateRules(u, resourceSelector.EvaluateCEL, logger)
 	if err != nil {
 		return false, err
 	}
