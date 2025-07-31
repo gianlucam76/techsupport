@@ -335,6 +335,22 @@ func (c *Collector) collectTechsupportFromManagedClusters(ctx context.Context, t
 
 	for i := range matchingClusters {
 		cluster := &matchingClusters[i]
+
+		if cluster.Kind == libsveltosv1beta1.SveltosClusterKind {
+			isPullMode, err := clusterproxy.IsClusterInPullMode(ctx, c.Client, cluster.Namespace,
+				cluster.Name, libsveltosv1beta1.ClusterTypeSveltos, logger)
+			if err != nil {
+				msg := fmt.Sprintf("failed to verify if Cluster is in pull mode: %v", err)
+				logger.V(logs.LogDebug).Info(msg)
+				return err
+			}
+
+			if isPullMode {
+				logger.V(logs.LogDebug).Info("cluster is in pull mode. Skip techsupport collection from it")
+				continue
+			}
+		}
+
 		err = c.collectTechsupportFromManagedCluster(ctx, techsupport, cluster, managedClustersDir, errorFile, logger)
 		if err != nil {
 			logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to get collect techsupport from managed clusters: %v", err))
