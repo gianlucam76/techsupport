@@ -65,7 +65,7 @@ func (c *Collector) deliverToWebex(ctx context.Context, techsupportName string,
 		var fileContentReader *os.File
 		fileContentReader, err = os.Open(compressedFile.Name())
 		if err != nil {
-			return nil, fmt.Errorf("Error opening file: %w", err)
+			return nil, fmt.Errorf("error opening file: %w", err)
 		}
 
 		return fileContentReader, nil
