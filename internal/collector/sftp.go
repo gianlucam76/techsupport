@@ -183,7 +183,7 @@ func (c *Collector) getSmtpInfo(ctx context.Context, deliveryMethod *libsveltosv
 	if ok {
 		info.key, _, _, _, err = ssh.ParseAuthorizedKey(hostKeyData)
 		if err != nil {
-			return nil, fmt.Errorf("error parsing %q: %w\n", hostKeyData, err)
+			return nil, fmt.Errorf("error parsing %q: %w", hostKeyData, err)
 		}
 	}
 
