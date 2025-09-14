@@ -14,8 +14,8 @@ require (
 	github.com/onsi/gomega v1.38.2
 	github.com/pkg/errors v0.9.1
 	github.com/pkg/sftp v1.13.9
-	github.com/projectsveltos/addon-controller v1.1.0
-	github.com/projectsveltos/libsveltos v1.1.0
+	github.com/projectsveltos/addon-controller v1.1.1-0.20250914053618-870616ee9ebf
+	github.com/projectsveltos/libsveltos v1.1.1-0.20250913103127-453f2050df67
 	github.com/robfig/cron v1.2.0
 	github.com/slack-go/slack v0.17.3
 	github.com/spf13/pflag v1.0.10
