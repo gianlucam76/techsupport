@@ -60,7 +60,7 @@ func (c *Collector) deliverToSlack(ctx context.Context, techsupportName string,
 	}
 
 	l.V(logs.LogDebug).Info(fmt.Sprintf("sending message to channel %s", info.channelID))
-	params := slack.UploadFileV2Parameters{
+	params := slack.UploadFileParameters{
 		InitialComment: message,
 		Channel:        info.channelID,
 		File:           compressedFile.Name(),
@@ -68,7 +68,7 @@ func (c *Collector) deliverToSlack(ctx context.Context, techsupportName string,
 		FileSize:       int(fileStat.Size()),
 	}
 
-	_, err = api.UploadFileV2Context(ctx, params)
+	_, err = api.UploadFileContext(ctx, params)
 	if err != nil {
 		l.V(logs.LogInfo).Info(fmt.Sprintf("failed to send attachment. Error: %v", err))
 		return err
