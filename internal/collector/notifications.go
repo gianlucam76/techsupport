@@ -85,19 +85,25 @@ func (c *Collector) tarDir(folder string, logger logr.Logger) (*os.File, error) 
 }
 
 // compress takes a source and walks 'source' writing each file to buf.
-
 func (c *Collector) compress(src string, buf io.Writer) error {
 	// ensure the src actually exists before trying to tar it
 	if _, err := os.Stat(src); err != nil {
 		return fmt.Errorf("unable to tar files - %w", err)
 	}
 
+	// Open root-scoped handle to prevent symlink TOCTOU traversal
+	root, err := os.OpenRoot(src)
+	if err != nil {
+		return fmt.Errorf("unable to open root directory - %w", err)
+	}
+	defer root.Close()
+
 	// tar > gzip > buf
 	zr := gzip.NewWriter(buf)
 	tw := tar.NewWriter(zr)
 
 	// walk through every file in the folder
-	err := filepath.Walk(src, func(file string, fi os.FileInfo, err error) error {
+	err = filepath.Walk(src, func(file string, fi os.FileInfo, err error) error {
 		// generate tar header
 		header, inErr := tar.FileInfoHeader(fi, file)
 		if inErr != nil {
@@ -119,10 +125,11 @@ func (c *Collector) compress(src string, buf io.Writer) error {
 		}
 		// if not a dir, write file content
 		if !fi.IsDir() {
-			data, inErr := os.Open(file)
+			data, inErr := root.Open(relPath)
 			if inErr != nil {
 				return inErr
 			}
+			defer data.Close()
 			if _, inErr := io.Copy(tw, data); inErr != nil {
 				return inErr
 			}
