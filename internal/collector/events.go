@@ -40,7 +40,7 @@ func (c *Collector) collectEvents(ctx context.Context, e *libsveltosv1beta1.Even
 
 	gvk := schema.GroupVersionKind{
 		Group:   "",
-		Version: "v1",
+		Version: apiVersionV1,
 		Kind:    "Event",
 	}
 

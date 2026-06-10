@@ -39,7 +39,7 @@ func (c *Collector) deliverToSMTP(ctx context.Context, techsupportName string,
 
 	mailer, err := sveltosnotifications.NewMailer(ctx, c.Client, &corev1.ObjectReference{
 		Kind:       "Secret",
-		APIVersion: "v1",
+		APIVersion: apiVersionV1,
 		Namespace:  deliveryMethod.SecretRef.Namespace,
 		Name:       deliveryMethod.SecretRef.Name,
 	})

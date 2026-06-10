@@ -25,3 +25,7 @@ const (
 const (
 	tarExtension = ".tar.gz"
 )
+
+const (
+	apiVersionV1 = "v1"
+)
