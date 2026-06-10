@@ -19,6 +19,7 @@ package fv_test
 import (
 	"context"
 	"fmt"
+	"os"
 	"testing"
 	"time"
 
@@ -56,8 +57,19 @@ const (
 const (
 	key                     = "env"
 	value                   = "fv"
-	projectsveltosNamespace = "projectsveltos"
+	defaultSveltosNamespace = "projectsveltos"
+	kindSecret              = "Secret"
+	apiVersionV1            = "v1"
 )
+
+var projectsveltosNamespace string
+
+func init() {
+	projectsveltosNamespace = os.Getenv("SVELTOS_NAMESPACE")
+	if projectsveltosNamespace == "" {
+		projectsveltosNamespace = defaultSveltosNamespace
+	}
+}
 
 func TestFv(t *testing.T) {
 	RegisterFailHandler(Fail)

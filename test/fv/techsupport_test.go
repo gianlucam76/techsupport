@@ -55,14 +55,14 @@ var _ = Describe("Collect Techsupport", func() {
 				FromManagement: libsveltosv1beta1.FromManagement{
 					Resources: []libsveltosv1beta1.ResourceSelector{
 						{
-							Kind:      "Secret",
-							Version:   "v1",
+							Kind:      kindSecret,
+							Version:   apiVersionV1,
 							Group:     "",
 							Namespace: projectsveltosNamespace,
 						},
 						{
 							Kind:      "ConfigMap",
-							Version:   "v1",
+							Version:   apiVersionV1,
 							Group:     "",
 							Namespace: projectsveltosNamespace,
 						},
@@ -89,14 +89,14 @@ var _ = Describe("Collect Techsupport", func() {
 					},
 					Resources: []libsveltosv1beta1.ResourceSelector{
 						{
-							Kind:      "Secret",
-							Version:   "v1",
+							Kind:      kindSecret,
+							Version:   apiVersionV1,
 							Group:     "",
 							Namespace: projectsveltosNamespace,
 						},
 						{
 							Kind:      "Deployment",
-							Version:   "v1",
+							Version:   apiVersionV1,
 							Group:     "",
 							Namespace: projectsveltosNamespace,
 						},
