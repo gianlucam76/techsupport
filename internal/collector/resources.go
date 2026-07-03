@@ -26,7 +26,7 @@ import (
 
 	"github.com/go-logr/logr"
 	lua "github.com/yuin/gopher-lua"
-	"gopkg.in/yaml.v2"
+	"go.yaml.in/yaml/v3"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
