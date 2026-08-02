@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -43,15 +44,19 @@ func (c *Collector) sendTechsupport(ctx context.Context, techsupport *libsveltos
 		return err
 	}
 
+	// A delivery method failing (e.g. a bad Slack token) must not prevent the others from
+	// being attempted. Every failure is collected and joined into a single error instead of
+	// returning on the first one.
+	var deliveryErrors []error
 	for i := range techsupport.Spec.DeliveryMethods {
-		notification := &techsupport.Spec.DeliveryMethods[i]
-		err = c.deliverTechsupport(ctx, techsupport.Name, notification, compressedFile, logger)
-		if err != nil {
-			return err
+		deliveryMethod := &techsupport.Spec.DeliveryMethods[i]
+		if err := c.deliverTechsupport(ctx, techsupport.Name, deliveryMethod, compressedFile, logger); err != nil {
+			deliveryErrors = append(deliveryErrors,
+				fmt.Errorf("%s %q failed: %w", deliveryMethod.Type, deliveryMethod.Name, err))
 		}
 	}
 
-	return nil
+	return errors.Join(deliveryErrors...)
 }
 
 func (c *Collector) tarDir(folder string, logger logr.Logger) (*os.File, error) {

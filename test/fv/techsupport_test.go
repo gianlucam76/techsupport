@@ -18,7 +18,7 @@ package fv_test
 
 import (
 	"context"
-	"fmt"
+	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -33,7 +33,8 @@ import (
 var _ = Describe("Collect Techsupport", func() {
 	It("Verify techsupport is collected", Label("FV"), func() {
 		sinceSeconds := int64(600)
-		secretName := randomString()
+		discordSecretName := randomString()
+		slackSecretName := randomString()
 		techsupportName := randomString()
 		techsupport := &libsveltosv1beta1.Techsupport{
 			ObjectMeta: metav1.ObjectMeta{
@@ -41,14 +42,24 @@ var _ = Describe("Collect Techsupport", func() {
 			},
 			Spec: libsveltosv1beta1.TechsupportSpec{
 				OnDemand: true,
+				// Neither Secret exists. Both delivery methods must still be attempted (a
+				// failing delivery method must not prevent the others from being tried), so
+				// both failures must show up in Status.FailureMessage.
 				DeliveryMethods: []libsveltosv1beta1.DeliveryMethod{
 					{
-						// Secret does not exist
 						Name: randomString(),
 						Type: libsveltosv1beta1.DeliveryTypeDiscord,
 						SecretRef: &corev1.SecretReference{
 							Namespace: randomString(),
-							Name:      secretName,
+							Name:      discordSecretName,
+						},
+					},
+					{
+						Name: randomString(),
+						Type: libsveltosv1beta1.DeliveryTypeSlack,
+						SecretRef: &corev1.SecretReference{
+							Namespace: randomString(),
+							Name:      slackSecretName,
 						},
 					},
 				},
@@ -118,10 +129,10 @@ var _ = Describe("Collect Techsupport", func() {
 
 		Expect(k8sClient.Create(context.TODO(), techsupport)).To(Succeed())
 
-		// Techsuppoort is first collected then notification is sent
-		// Secret containing the notification credentials does not exist.
-		// Since the Secret does not exist, expect techsupport to be collected and error
-		// to report missing Secret
+		// Techsupport is first collected, then delivery is attempted for every configured
+		// method. Neither Secret exists, so both the Discord and the Slack delivery must be
+		// reported as failed in FailureMessage; if the loop stopped after the first failure
+		// (Discord, configured first), the Slack secret name would never appear.
 		Eventually(func() bool {
 			currentTechsupport := &libsveltosv1beta1.Techsupport{}
 			err := k8sClient.Get(context.TODO(), types.NamespacedName{Name: techsupportName}, currentTechsupport)
@@ -131,10 +142,11 @@ var _ = Describe("Collect Techsupport", func() {
 			if currentTechsupport.Status.FailureMessage == nil {
 				return false
 			}
-			if *currentTechsupport.Status.FailureMessage == fmt.Sprintf("Secret %q not found", secretName) {
-				return true
-			}
-			return false
+			failureMessage := *currentTechsupport.Status.FailureMessage
+			return strings.Contains(failureMessage, string(libsveltosv1beta1.DeliveryTypeDiscord)) &&
+				strings.Contains(failureMessage, discordSecretName) &&
+				strings.Contains(failureMessage, string(libsveltosv1beta1.DeliveryTypeSlack)) &&
+				strings.Contains(failureMessage, slackSecretName)
 		}, timeout, pollingInterval).Should(BeTrue())
 
 		Expect(k8sClient.Delete(context.TODO(), techsupport)).To(Succeed())
