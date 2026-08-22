@@ -1,7 +1,5 @@
 [![CI](https://github.com/projectsveltos/techsupport/actions/workflows/main.yaml/badge.svg)](https://github.com/projectsveltos/techsupport/actions)
-[![Docker Pulls](https://img.shields.io/docker/pulls/projectsveltos/techsupport.svg)](https://store.docker.com/community/images/projectsveltos/techsupport)
-[![Release](https://img.shields.io/github/v/release/projectsveltos/techsupport)](https://github.com/projectsveltos/techsupport/releases)
-[![License](https://img.shields.io/badge/license-Apache-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-proprietary-lightgrey.svg)](LICENSE)
 [![Slack](https://img.shields.io/badge/join%20slack-%23projectsveltos-brighteen)](https://join.slack.com/t/projectsveltos/shared_invite/zt-1hraownbr-W8NTs6LTimxLPB8Erj8Q6Q)
 [![LinkedIn](https://custom-icon-badges.demolab.com/badge/LinkedIn-0A66C2?logo=linkedin-white&logoColor=fff)](https://www.linkedin.com/company/projectsveltos/)
 [![X URL](https://img.shields.io/twitter/url/https/twitter.com/projectsveltos.svg?style=social&label=Follow%20%40projectsveltos)](https://x.com/projectsveltos)
@@ -25,4 +23,9 @@ Sveltos service collecting techsupport from management and managed clusters.
 
 ## License
 
-Copyright 2024. projectsveltos.io. All rights reserved.
+Copyright (c) 2026 Sveltos SRL. All rights reserved.
+
+This repository is proprietary and confidential. See [LICENSE](LICENSE) for
+the full terms. Built images are published publicly, but the source code
+itself is not open source and requires a valid Sveltos Enterprise license
+to use in production.
