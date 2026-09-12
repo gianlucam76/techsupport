@@ -95,7 +95,7 @@ func (r *TechsupportReconciler) reconcileTechsupportNormal(ctx context.Context,
 		logger.V(logs.LogInfo).Info(fmt.Sprintf("failed to evaluate hash: %v", err))
 		techsupport.Status.Hash = nil
 		r.setFailureMessage(techsupport, err)
-		return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+		return reconcile.Result{RequeueAfter: requeueAfter}
 	}
 	hash := techsupport.Status.Hash
 
@@ -117,9 +117,9 @@ func (r *TechsupportReconciler) reconcileTechsupportNormal(ctx context.Context,
 			*techsupport.Status.LastRunStatus == libsveltosv1beta1.CollectionStatusFailed {
 
 			_ = collectorClient.Collect(ctx, techsupport.Name)
-			return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+			return reconcile.Result{RequeueAfter: requeueAfter}
 		} else if *techsupport.Status.LastRunStatus == libsveltosv1beta1.CollectionStatusInProgress {
-			return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+			return reconcile.Result{RequeueAfter: requeueAfter}
 		}
 	}
 
@@ -128,7 +128,7 @@ func (r *TechsupportReconciler) reconcileTechsupportNormal(ctx context.Context,
 	nextRun, err := r.schedule(ctx, techsupport, logger)
 	if err != nil {
 		logger.V(logs.LogInfo).Info("failed to get next run. Err: %v", err)
-		return reconcile.Result{Requeue: true, RequeueAfter: requeueAfter}
+		return reconcile.Result{RequeueAfter: requeueAfter}
 	}
 
 	// we just triggered collection. Always reset onDemand to false
