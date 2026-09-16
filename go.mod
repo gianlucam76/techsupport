@@ -15,7 +15,7 @@ require (
 	github.com/pkg/errors v0.9.1
 	github.com/pkg/sftp v1.13.11
 	github.com/projectsveltos/addon-controller v1.15.0
-	github.com/projectsveltos/libsveltos v1.15.0
+	github.com/projectsveltos/libsveltos v1.15.1-0.20260916064556-4b7dcd8c38fd
 	github.com/robfig/cron v1.2.0
 	github.com/slack-go/slack v0.29.0
 	github.com/spf13/pflag v1.0.10
