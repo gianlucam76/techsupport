@@ -95,6 +95,9 @@ func (c *Collector) dumpResources(ctx context.Context, resourceSelector *libsvel
 	logger.Info(fmt.Sprintf("collected %d resources", len(list.Items)))
 	for i := range list.Items {
 		u := &list.Items[i]
+		if !resourceSelector.IncludeDeletingResources && !u.GetDeletionTimestamp().IsZero() {
+			continue
+		}
 		isMatch, err := c.isMatch(u, resourceSelector, logger)
 		if err != nil {
 			return err
@@ -175,10 +178,6 @@ func (c *Collector) dumpObject(resource client.Object, tempDir, filename string,
 	logger = logger.WithValues("kind", resource.GetObjectKind().GroupVersionKind().Kind)
 	logger = logger.WithValues("resource", fmt.Sprintf("%s %s",
 		resource.GetNamespace(), resource.GetName()))
-
-	if !resource.GetDeletionTimestamp().IsZero() {
-		logger.Info("resource is marked for deletion. Do not collect it.")
-	}
 
 	resourceYAML, err := yaml.Marshal(resource)
 	if err != nil {
