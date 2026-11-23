@@ -236,7 +236,9 @@ func (c *Collector) isMatchForLua(resource *unstructured.Unstructured, script st
 		return true, nil
 	}
 
-	l := lua.NewState()
+	// The script comes from a Sveltos resource: use a sandboxed state, so it cannot read
+	// files or environment variables of the pod (no io, os limited to time functions)
+	l := sveltoslua.NewSandboxedState()
 	defer l.Close()
 
 	obj := sveltoslua.MapToTable(resource.UnstructuredContent())

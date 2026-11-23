@@ -1,0 +1,95 @@
+Sveltos Binary License
+
+Copyright (c) 2026 Sveltos SRL. All rights reserved.
+
+This license applies to the container images and executable files published
+by Sveltos SRL ("Sveltos") for the following Sveltos components:
+sveltos-agent, drift-detection-manager, sveltos-applier, mcp-server and
+techsupport (the "Software"). It does not apply to the other Sveltos
+components, which are open source and are released under the Apache License
+2.0. It does not grant any right in the source code of the Software, which is
+proprietary and confidential. By pulling, installing or running the Software
+you agree to the terms below.
+
+1. Grant of use
+
+Sveltos grants you a worldwide, non-exclusive, non-transferable, royalty-free
+license to install and run the unmodified Software, for any purpose including
+production and commercial use, on any number of clusters and nodes. No
+registration, fee or license key is required. Licensed Features are covered
+by Section 2.
+
+2. Free Features and Licensed Features
+
+"Licensed Features" are the features of the Software that are enabled only by
+a valid license key issued by Sveltos. They include, as described in the
+Sveltos documentation at https://projectsveltos.io and as updated by Sveltos
+from time to time, pull-mode, ClusterPromotion, grouping of multiple clusters
+behind a single agent instance and restricted RBACs. All other features are
+"Free Features".
+
+Licensed Features need a license key. Without one, the Software does not
+provide them, or provides them only in a limited way. You can therefore run
+the Software without a license key and without worrying about licensing:
+whatever it does without a key is a Free Feature and is free to use under
+this license, as long as you do not bypass or circumvent the license key
+check (Section 4).
+
+Using a Licensed Feature in any environment requires a valid, current license
+issued by Sveltos, under a separate written agreement. This license does not
+grant any right to use Licensed Features. To get a license, see
+https://website.projectsveltos.io/pricing/.
+
+3. Redistribution
+
+You may copy and redistribute the unmodified Software, for example by
+mirroring the container image into a private or air-gapped registry, or by
+including it in your own product or service, which you may charge for,
+provided that you keep this license file and all notices unchanged. Each
+recipient receives the Software under this license directly from Sveltos, and
+Licensed Features still require a valid license under Section 2.
+
+4. Restrictions
+
+You may not, and may not allow others to:
+
+a) access, request or attempt to obtain the source code of the Software;
+
+b) modify the Software or create derivative works from it;
+
+c) reverse engineer, decompile or disassemble the Software, except to the
+   extent that applicable law expressly permits this despite this restriction;
+
+d) remove, bypass, disable or circumvent any license key check or other
+   technical protection in the Software, or enable a Licensed Feature without
+   a valid license.
+
+5. Ownership
+
+Sveltos and its licensors keep all rights, title and interest in the Software.
+No right is granted except as expressly stated in this license.
+
+6. Termination
+
+This license ends automatically if you breach any of its terms. On
+termination you must stop using the Software and delete all copies. Sveltos
+may also end this license for the Software, or for a specific version of it,
+by giving written notice. Sections 4, 5, 6, 7 and 8 survive termination.
+
+7. Disclaimer of warranty and limit of liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+SVELTOS SRL BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM
+THE USE OF THE SOFTWARE, TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW.
+
+8. General
+
+This license is governed by the laws of Italy, and the courts of Milan, Italy
+have exclusive jurisdiction. If a provision is held unenforceable, the
+remaining provisions stay in effect. This license, together with any separate
+written agreement between you and Sveltos, is the entire agreement about the
+Software.
+
+Questions: support@projectsveltos.io
