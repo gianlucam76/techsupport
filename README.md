@@ -26,6 +26,13 @@ Sveltos service collecting techsupport from management and managed clusters.
 Copyright (c) 2026 Sveltos SRL. All rights reserved.
 
 This repository is proprietary and confidential. See [LICENSE](LICENSE) for
-the full terms. Built images are published publicly, but the source code
-itself is not open source and requires a valid Sveltos Enterprise license
-to use in production.
+the full terms. The source code is not open source.
+
+The published container images and binaries are free to use, including in
+production and as part of your own product, under the terms in
+[LICENSE-BINARY](LICENSE-BINARY), also available at
+https://website.projectsveltos.io/license. Features that require a Sveltos
+Enterprise license (for example pull-mode, ClusterPromotion, grouping, restricted
+RBACs, etc.) need a valid license key to work fully. You can run the images without
+a key: whatever works without one is free to use.
+To get a license, see https://website.projectsveltos.io/pricing/.
