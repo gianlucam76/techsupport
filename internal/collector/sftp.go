@@ -33,6 +33,18 @@ type smtpInfo struct {
 	cert     []byte
 }
 
+// getHostKeyCallback returns the callback used to validate the host key presented by the SFTP server.
+// When the user provides a host key, the server must present exactly that key.
+// When no host key is provided, the server is not verified.
+func getHostKeyCallback(hostKey ssh.PublicKey) ssh.HostKeyCallback {
+	if hostKey == nil {
+		//nolint: gosec // user has the option to pass host key; when it is not set the host is not verified
+		return ssh.InsecureIgnoreHostKey()
+	}
+
+	return ssh.FixedHostKey(hostKey)
+}
+
 func (c *Collector) deliverToSFTP(ctx context.Context, _ string,
 	deliveryMethod *libsveltosv1beta1.DeliveryMethod, compressedFile *os.File, logger logr.Logger) error {
 
@@ -47,12 +59,7 @@ func (c *Collector) deliverToSFTP(ctx context.Context, _ string,
 		User: info.user,
 	}
 
-	if info.key != nil {
-		//nolint: gosec // user has the option to pass host key and this won't be used
-		config.HostKeyCallback = ssh.InsecureIgnoreHostKey()
-	} else {
-		config.HostKeyCallback = ssh.FixedHostKey(info.key)
-	}
+	config.HostKeyCallback = getHostKeyCallback(info.key)
 
 	if info.cert != nil {
 		signer, err := ssh.ParsePrivateKey(info.cert)

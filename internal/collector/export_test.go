@@ -20,4 +20,6 @@ func NewTestCollector(s *runtime.Scheme) *Collector {
 var (
 	DumpResources = (*Collector).dumpResources
 	IsMatchForLua = (*Collector).isMatchForLua
+
+	GetHostKeyCallback = getHostKeyCallback
 )
